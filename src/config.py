@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 LEVELS = 10
-SIZE = 21
+SIZE = 15
 
 
 class ConfigError(Exception):
