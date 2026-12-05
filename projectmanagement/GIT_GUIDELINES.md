@@ -11,9 +11,9 @@
   ```
 
 - Branch naming: `feat/…`, `fix/…`, `refactor/…`, `docs/…`.
-- Keep branches small and merge them within a day or two. Long-lived branches cause painful conflicts.
+- Keep branches small and merge them within a day or two.
 - Split work by module or file (e.g. map parsing vs. rendering vs. ghost logic) so we rarely touch the same lines.
-- Agree on shared interfaces (headers, structs, function signatures) **before** both coding against them.
+- Agree on shared interfaces (headers, objects, function signatures)
 
 ## 2. Pull requests
 
@@ -22,11 +22,11 @@
 - PR description: what changed, why, how to test it.
 - Before requesting review, check that:
   - [ ] It builds with no warnings
-  - [ ] The norm/linter passes (if the subject requires it)
+  - [ ] make lint passes 
   - [ ] It runs and the feature works
   - [ ] No debug prints or commented-out code left behind
 - On GitHub, enable branch protection on `main`: require a PR and one approval.
-- Review properly, not as a rubber stamp. Both of us must be able to explain every part of the code at evaluation.
+- Review properly. Both of us must be able to explain every part of the code at evaluation.
 
 ## 3. Commits
 
@@ -41,7 +41,7 @@
   ```
 
 - Imperative mood, subject line under ~50 characters, add a body only when the "why" isn't obvious.
-- No `wip`, `fix`, `asdf`, `stuff`.
+- No `wip`, `fix`, `asdf`, `stuff` commit messages.
 - Before every commit, run `git status` and `git diff --staged`. Prefer `git add -p` over `git add .`.
 
 ## 4. Staying in sync

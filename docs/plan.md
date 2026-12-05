@@ -1,25 +1,12 @@
 # Pac-Man 42: step-by-step plan
 
-- **scamlett (presentation):** pygame (visuals, menus, HUD...) config loading,
+- **scamlett (presentation):** pygame (visuals, menus, HUD, UI) config loading,
   highscores, README, packaging.
-- **lupalomi (simulation):** player movement, pacgums, level flow, ghosts, cheat mode, test suite.
+- **lupalomi (simulation):** player movement, game logic, level flow, ghosts, cheat mode, test suite.
 
 Why this split: A owns everything the player sees and every file that talks to
 pygame or the disk. B owns everything that advances the game state. The two sets
 of files barely overlap, so merges stay small.
-
-## Timeline at a glance
-
-| Phase | Days | Goal | Main owner |
-|---|---|---|---|
-| 0. Setup | 1 | Toolchain works, interfaces agreed | Both |
-| 1. Vertical slice | 2 to 4 | Maze on screen, player moves | Both |
-| 2. Rules | 5 to 7 | Pacgums, score, lives, menus | Both |
-| 3. Ghosts | 8 to 10 | Chase, flee, eat, respawn | B, A for visuals |
-| 4. Robustness | 11 to 12 | Bad config, cheat mode, tests | Both |
-| 5. Docs and packaging | 13 to 14 | README, build, upload | A, B for project docs |
-| 6. Defence | 15 | Demo and recode practice | Both |
-
 
 ---
 
@@ -39,9 +26,7 @@ From the repository root:
 
 ```bash
 make install
-uv run flake8 .
-uv run mypy . --warn-return-any --warn-unused-ignores \
-  --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
+make lint
 ```
 
 The skeleton should pass both. `make install` runs `uv sync`, and `pygame` is
@@ -85,18 +70,6 @@ no vendored copy. Key facts:
 - The package prints its own warnings. Do not let those prints become your
   error handling.
 
-Spike, with your own eyes:
-
-```bash
-uv run python - <<'EOF'
-from mazegenerator import MazeGenerator
-m = MazeGenerator(size=(21, 21), perfect=False,
-                  entry_cell=(1, 1), exit_cell=(19, 19), seed=42)
-print(m.maze_entry, m.maze_exit, len(m.shortest_path))
-for row in m.maze:
-    print("".join("0123456789ABCDEF"[cell & 0xF] for cell in row))
-EOF
-```
 
 Each hex digit is the cell's wall bits (`1` north, `2` east, `4` south,
 `8` west). The point is to see that `perfect=False` produces loops and that

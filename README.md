@@ -46,10 +46,21 @@ Example: see `config.json`.
 
 ## Controls
 
+- Space: start the game/pause/unpause
 - Arrow keys: change Pac-Man's facing direction.
 - Escape: close the game.
 
 ## Highscore
+
+The main menu displays the top 10 entries from the configured highscore file.
+The file is a JSON list, for example:
+
+```json
+[
+  {"name": "PLAYER 1", "score": 1110},
+  {"name": "PLAYER 2", "score": 20}
+]
+```
 
 ## Maze Generation
 
