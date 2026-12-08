@@ -4,14 +4,15 @@ import os
 from pathlib import Path
 
 from src.maze import Maze, SOLID, WALL_N, WALL_E, WALL_S, WALL_W
+from src.highscore import Score
 
 os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
 
-import pygame as pg  # noqa: E402  # Silence pygame banner
+import pygame as pg  # noqa: E402, silence pygame banner
 
 TITLE = "Pac-Man"
-WIDTH = 1080
-HEIGHT = 1080
+WIDTH = 800
+HEIGHT = 800
 FPS = 60
 BLACK = (0, 0, 0)
 YELLOW = (255, 255, 0)
@@ -124,6 +125,68 @@ def load_sprites(
 
 class Pygame:
     """Pygame window."""
+
+    def show_menu(self, scores: list[Score]) -> bool:
+        """Show scores and wait for Space, or return False on exit."""
+        pg.init()
+        try:
+            screen = pg.display.set_mode((WIDTH, HEIGHT))
+        except pg.error:
+            raise SystemExit("error: cannot open a display")
+        pg.display.set_caption(TITLE)
+        clock = pg.time.Clock()
+        title_font = pg.font.Font(None, 110)
+        heading_font = pg.font.Font(None, 38)
+        text_font = pg.font.Font(None, 27)
+        small_font = pg.font.Font(None, 24)
+
+        def centered(
+            text: str, font: "pg.font.Font", color: tuple[int, int, int],
+            y: int,
+        ) -> None:
+            image = font.render(text, True, color)
+            screen.blit(image, image.get_rect(center=(WIDTH // 2, y)))
+
+        while True:
+            for event in pg.event.get():
+                if event.type == pg.QUIT or (
+                    event.type == pg.KEYDOWN and event.key == pg.K_ESCAPE
+                ):
+                    pg.quit()
+                    return False
+                if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
+                    return True
+
+            screen.fill(BLACK)
+            banner = pg.Rect(110, 75, 580, 120)
+            pg.draw.rect(screen, (230, 35, 55), banner, border_radius=18)
+            pg.draw.rect(screen, (255, 164, 0), banner.inflate(-12, -12),
+                         border_radius=13)
+            pg.draw.rect(screen, BLACK, banner.inflate(-24, -24),
+                         width=4, border_radius=8)
+            centered(TITLE.upper(), title_font, BLACK, 140)
+            centered(TITLE.upper(), title_font, (255, 232, 0), 135)
+            centered("PRESS SPACE TO START", heading_font, WHITE, 290)
+
+            panel = pg.Rect(165, 350, 470, 370)
+            pg.draw.rect(screen, (12, 14, 35), panel, border_radius=12)
+            pg.draw.rect(screen, BLUE, panel, width=3, border_radius=12)
+            centered("HIGH SCORES", heading_font, (255, 232, 0), 386)
+            pg.draw.line(screen, BLUE, (195, 412), (605, 412), 2)
+            if not scores:
+                centered("No scores yet - be the first!", text_font,
+                         WHITE, 475)
+            for index, entry in enumerate(scores[:10], start=1):
+                y = 425 + (index - 1) * 26
+                rank = text_font.render(f"{index:02}.", True, (255, 205, 0))
+                name = text_font.render(entry.name, True, WHITE)
+                score = text_font.render(f"{entry.score} pts", True, WHITE)
+                screen.blit(rank, (200, y))
+                screen.blit(name, (255, y))
+                screen.blit(score, score.get_rect(topright=(600, y)))
+            centered("ESC TO EXIT", small_font, (150, 155, 180), 755)
+            pg.display.flip()
+            clock.tick(FPS)
 
     def run(self, maze: Maze) -> None:
         """Open the window and block until it closes."""
