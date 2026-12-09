@@ -10,6 +10,8 @@ debug:
 clean:
 	find . -name __pycache__ -not -path "./.venv/*" -prune -exec rm -rf {} +
 	rm -rf .mypy_cache .pytest_cache
+	rm -rf tests/.mypy_cache
+	rm -rf src/.mypy_cache
 
 lint:
 	uv run flake8 .

@@ -46,6 +46,9 @@ Example: see `config.json`.
 
 ## Controls
 
+- Arrow keys: change Pac-Man's facing direction.
+- Escape: close the game.
+
 ## Highscore
 
 ## Maze Generation
