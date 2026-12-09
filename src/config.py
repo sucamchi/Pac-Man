@@ -24,7 +24,7 @@ class LevelConfig:
         self.seed = seed
 
 
-def _default_levels() -> list[LevelConfig]:
+def default_levels() -> list[LevelConfig]:
     """First level fixed at seed 42, the rest random."""
     return [LevelConfig(seed=42)] + [
         LevelConfig() for _ in range(LEVELS - 1)
@@ -53,7 +53,7 @@ class Config:
         self.level_max_time = level_max_time
         self.seed = seed
         # None beats a list default, which every instance would share.
-        self.levels = _default_levels() if levels is None else levels
+        self.levels = default_levels() if levels is None else levels
 
 
 def load_config(path: str) -> Config:

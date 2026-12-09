@@ -1,4 +1,4 @@
-"""Run Pac-Man 42: python3 pac-man.py config.json."""
+"""Run Pac-Man: python3 pac-man.py config.json"""
 
 import sys
 from src.config import ConfigError, load_config
