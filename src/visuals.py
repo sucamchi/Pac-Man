@@ -138,7 +138,6 @@ class Pygame:
         title_font = pg.font.Font(None, 110)
         heading_font = pg.font.Font(None, 38)
         text_font = pg.font.Font(None, 27)
-        small_font = pg.font.Font(None, 24)
 
         def centered(
             text: str, font: "pg.font.Font", color: tuple[int, int, int],
@@ -149,9 +148,7 @@ class Pygame:
 
         while True:
             for event in pg.event.get():
-                if event.type == pg.QUIT or (
-                    event.type == pg.KEYDOWN and event.key == pg.K_ESCAPE
-                ):
+                if event.type == pg.QUIT:
                     pg.quit()
                     return False
                 if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
@@ -184,7 +181,6 @@ class Pygame:
                 screen.blit(rank, (200, y))
                 screen.blit(name, (255, y))
                 screen.blit(score, score.get_rect(topright=(600, y)))
-            centered("ESC TO EXIT", small_font, (150, 155, 180), 755)
             pg.display.flip()
             clock.tick(FPS)
 
@@ -216,8 +212,6 @@ class Pygame:
                 if event.type == pg.QUIT:
                     return
                 elif event.type == pg.KEYDOWN:
-                    if event.key == pg.K_ESCAPE:
-                        return
                     if event.key == pg.K_UP:
                         directions["pacman"] = "up"
                     elif event.key == pg.K_DOWN:
