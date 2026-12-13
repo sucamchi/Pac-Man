@@ -84,6 +84,10 @@ level.
 
 ## General Software Architecture
 
+`pac-man.py` loads the configuration and starts the application. `src/game.py`
+holds game state and creates the current maze; `src/visuals.py` handles the visuals,
+rendering, and Pygame window lifecycle. `src/highscore.py` loads saved scores.
+
 ## Project Management
 
 The project is split between **scamlett**, responsible for presentation,

@@ -2,14 +2,10 @@
 
 import os
 from pathlib import Path
-from typing import TYPE_CHECKING
 
+from src.game import Game
 from src.maze import Maze, SOLID, WALL_N, WALL_E, WALL_S, WALL_W
-from src.highscore import Score
-
-# Avoid a circular import: game.py imports Pygame from this module.
-if TYPE_CHECKING:
-    from src.game import Game
+from src.highscore import Highscores, Score
 
 os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
 
@@ -122,17 +118,30 @@ def load_sprites(
     return sprites
 
 
-class Pygame:
+class Window:
     """Pygame window."""
+
+    def __init__(self) -> None:
+        pg.init()
+        try:
+            self.screen = pg.display.set_mode((SIZE, SIZE))
+        except pg.error:
+            pg.quit()
+            raise SystemExit("error: cannot open a display")
+        pg.display.set_caption(TITLE)
+
+    def start(self, game: Game) -> None:
+        """Show the menu and run the game in the same window."""
+        try:
+            highscores = Highscores(game.config.highscore_filename)
+            highscores.load()
+            if self.show_menu(highscores.entries):
+                self.run(game.create_maze(), game)
+        finally:
+            pg.quit()
 
     def show_menu(self, scores: list[Score]) -> bool:
         """Show scores and wait for Space to start"""
-        pg.init()
-        try:
-            screen = pg.display.set_mode((SIZE, SIZE))
-        except pg.error:
-            raise SystemExit("error: cannot open a display")
-        pg.display.set_caption(TITLE)
         clock = pg.time.Clock()
         title_font = pg.font.Font(None, 110)
         heading_font = pg.font.Font(None, 38)
@@ -151,7 +160,6 @@ class Pygame:
         while True:
             for event in pg.event.get():
                 if event.type == pg.QUIT:
-                    pg.quit()
                     return False
                 if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
                     return True
@@ -183,19 +191,13 @@ class Pygame:
                 canvas.blit(rank, (200, y))
                 canvas.blit(name, (255, y))
                 canvas.blit(score, score.get_rect(topright=(600, y)))
-            # Smooth scale keeps text readable at any window size.
-            pg.transform.smoothscale(canvas, (SIZE, SIZE), screen)
+            # smoothscale keeps text readable at any window size.
+            pg.transform.smoothscale(canvas, (SIZE, SIZE), self.screen)
             pg.display.flip()
             clock.tick(FPS)
 
-    def run(self, maze: Maze, game: "Game") -> None:
-        """Open the window and block until it closes."""
-        pg.init()
-        try:
-            screen = pg.display.set_mode((SIZE, SIZE))
-        except pg.error:
-            raise SystemExit("error: cannot open a display")
-        pg.display.set_caption(TITLE)
+    def run(self, maze: Maze, game: Game) -> None:
+        """Draw the board until the window closes."""
         clock = pg.time.Clock()
         font = pg.font.Font(None, 32)
         canvas = pg.Surface((800, 800))
@@ -278,6 +280,6 @@ class Pygame:
                 score_text,
                 score_text.get_rect(midright=(canvas.get_width() - 24, 40)),
             )
-            pg.transform.smoothscale(canvas, (SIZE, SIZE), screen)
+            pg.transform.smoothscale(canvas, (SIZE, SIZE), self.screen)
             pg.display.flip()
             clock.tick(FPS)
