@@ -1,0 +1,159 @@
+"""Tests for the main menu and its high scores."""
+
+import json
+from pathlib import Path
+
+import pygame as pg
+import pytest
+
+from src.config import Config
+from src.game import Game
+from src.highscore import Highscores, Score
+from src.visuals import SIZE, Pygame
+
+
+def window_point(x: int, y: int) -> tuple[int, int]:
+    """Map a menu layout point to the scaled game window."""
+    return (round(x * SIZE / 800), round(y * SIZE / 800))
+
+
+def test_load_highscores_sorts_and_skips_invalid_entries(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tmp_path / "scores.json"
+    entries = [{"name": f"Player {i}", "score": i} for i in range(12)]
+    entries += [
+        {"name": "Bad!", "score": 200},
+        {"name": "Player", "score": True},
+        {"name": "Player", "score": -1},
+    ]
+    path.write_text(json.dumps(entries), encoding="utf-8")
+    scores = Highscores(str(path))
+
+    scores.load()
+
+    assert [entry.score for entry in scores.entries] == list(range(11, 1, -1))
+    assert "invalid entry" in capsys.readouterr().err
+
+
+def test_missing_and_invalid_score_files(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tmp_path / "scores.json"
+    scores = Highscores(str(path))
+    scores.load()
+    assert scores.entries == []
+    assert capsys.readouterr().err == ""
+
+    path.write_text("{", encoding="utf-8")
+    scores.load()
+    assert scores.entries == []
+    assert "cannot read" in capsys.readouterr().err
+
+    path.write_text("{}", encoding="utf-8")
+    scores.load()
+    assert scores.entries == []
+    assert "must contain a list" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "event, expected",
+    [
+        (pg.event.Event(pg.KEYDOWN, key=pg.K_SPACE), True),
+        (pg.event.Event(pg.QUIT), False),
+    ],
+)
+def test_menu_controls_and_rendering(
+    monkeypatch: pytest.MonkeyPatch, event: pg.event.Event, expected: bool
+) -> None:
+    monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
+    monkeypatch.setenv("SDL_AUDIODRIVER", "dummy")
+    events = iter([[], [event]])
+    frames: list[pg.Surface] = []
+    monkeypatch.setattr(pg.event, "get", lambda: next(events))
+    monkeypatch.setattr(
+        pg.display, "flip",
+        lambda: frames.append(pg.display.get_surface().copy()),
+    )
+    try:
+        assert Pygame().show_menu([Score("PLAYER", 1110)]) is expected
+        assert len(frames) == 1
+        assert frames[0].get_at(window_point(112, 135))[:3] == pytest.approx(
+            (230, 35, 55), abs=3
+        )
+        assert frames[0].get_at(window_point(166, 500))[:3] == pytest.approx(
+            (40, 40, 255), abs=3
+        )
+    finally:
+        pg.quit()
+
+
+def test_escape_does_not_close_menu(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
+    monkeypatch.setenv("SDL_AUDIODRIVER", "dummy")
+    events = iter([
+        [pg.event.Event(pg.KEYDOWN, key=pg.K_ESCAPE)],
+        [pg.event.Event(pg.KEYDOWN, key=pg.K_SPACE)],
+    ])
+    monkeypatch.setattr(pg.event, "get", lambda: next(events))
+    try:
+        assert Pygame().show_menu([]) is True
+    finally:
+        pg.quit()
+
+
+def test_game_starts_only_after_menu_accepts(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    path = tmp_path / "scores.json"
+    path.write_text('[{"name": "PLAYER", "score": 1110}]', encoding="utf-8")
+    seen: list[tuple[str, int]] = []
+    games: list[tuple[object, Game]] = []
+    start = False
+
+    def show_menu(_window: Pygame, scores: list[Score]) -> bool:
+        seen.extend((entry.name, entry.score) for entry in scores)
+        return start
+
+    monkeypatch.setattr(Pygame, "show_menu", show_menu)
+    monkeypatch.setattr(
+        Pygame, "run", lambda _window, maze, game: games.append((maze, game))
+    )
+    game = Game(Config(highscore_filename=str(path)))
+
+    game.run()
+    assert seen == [("PLAYER", 1110)]
+    assert not games
+    start = True
+    game.run()
+    assert len(games) == 1
+    assert games[0][1] is game
+
+
+def test_space_transitions_from_menu_to_board(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
+    monkeypatch.setenv("SDL_AUDIODRIVER", "dummy")
+    events = iter([
+        [], [pg.event.Event(pg.KEYDOWN, key=pg.K_SPACE)],
+        [pg.event.Event(pg.KEYDOWN, key=pg.K_ESCAPE)],
+        [pg.event.Event(pg.QUIT)],
+    ])
+    frames: list[pg.Surface] = []
+    monkeypatch.setattr(pg.event, "get", lambda: next(events))
+    monkeypatch.setattr(
+        pg.display, "flip",
+        lambda: frames.append(pg.display.get_surface().copy()),
+    )
+    try:
+        Game(Config(highscore_filename=str(tmp_path / "scores.json"))).run()
+        assert len(frames) == 2
+        assert frames[0].get_at(window_point(112, 135))[:3] == pytest.approx(
+            (230, 35, 55), abs=3
+        )
+        assert frames[1].get_at(window_point(112, 135))[:3] != pytest.approx(
+            (230, 35, 55), abs=3
+        )
+    finally:
+        pg.quit()

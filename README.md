@@ -3,6 +3,7 @@
 # Pac-Man
 
 ## Description
+A Python implementation of the classic Pac-Man game using Pygame.
 
 ## Instructions
 
@@ -48,7 +49,7 @@ Example: see `config.json`.
 
 - Space: start the game/pause/unpause
 - Arrow keys: change Pac-Man's facing direction.
-- Escape: close the game.
+- Close the window to exit.
 
 ## Highscore
 
@@ -64,11 +65,37 @@ The file is a JSON list, for example:
 
 ## Maze Generation
 
+The maze adapter uses the bundled
+[MazeGenerator](mazegenerator/mazegenerator.py) with each level's configured
+width, height, and seed. It generates an imperfect maze with loops and attempts
+to remove dead ends. When the maze is large enough, it includes a blocked `42`
+pattern in the center.
+
+Each cell stores its walls as a bitmask: north `1`, east `2`, south `4`, and
+west `8`. A cell with value `15` is treated as solid. The generator also finds
+the shortest path between its entry and exit.
+
+The default first-level seed is `42`; a positive seed gives a repeatable maze,
+while `0` selects a random seed. Later levels default to `0`, though individual
+levels can specify their own seed. The current game only displays the first
+level.
+
 ## Implementation
 
 ## General Software Architecture
 
 ## Project Management
+
+The project is split between **scamlett**, responsible for presentation,
+data, configuration, highscores, documentation, and packaging, and
+**lupalomi**, who is responsible for simulation (game logic, movement, ghosts, level
+flow...) Both members review each other's work.
+
+The [project plan](docs/plan.md) outlines the development phases, and the
+[project management board](projectmanagement/PROJECT_MANAGEMENT.md) contains
+the task backlog and planned schedule. The team workflow uses feature or fix
+branches and peer-reviewed pull requests, as described in the
+[Git guidelines](projectmanagement/GIT_GUIDELINES.md).
 
 ## Resources
 
@@ -76,3 +103,5 @@ The file is a JSON list, for example:
 - [pygame documentation](https://www.pygame.org/docs/).
 
 ### AI Usage
+
+AI was used in a responsible manner for testing, edge cases, and documentation.

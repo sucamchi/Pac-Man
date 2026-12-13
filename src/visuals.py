@@ -2,17 +2,21 @@
 
 import os
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from src.maze import Maze, SOLID, WALL_N, WALL_E, WALL_S, WALL_W
 from src.highscore import Score
+
+# Avoid a circular import: game.py imports Pygame from this module.
+if TYPE_CHECKING:
+    from src.game import Game
 
 os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
 
 import pygame as pg  # noqa: E402, silence pygame banner
 
 TITLE = "Pac-Man"
-WIDTH = 800
-HEIGHT = 800
+SIZE = 800
 FPS = 60
 BLACK = (0, 0, 0)
 YELLOW = (255, 255, 0)
@@ -109,12 +113,7 @@ def load_sprites(
             sprites[name][direction] = []
             for filename in filenames:
                 path = ASSETS / filename
-                try:
-                    image = pg.image.load(str(path)).convert_alpha()
-                except (OSError, pg.error) as error:
-                    raise SystemExit(
-                        f"error: cannot load sprite {path}: {error}"
-                    )
+                image = pg.image.load(str(path)).convert_alpha()
                 if name in ("red", "pink", "blue", "yellow"):
                     image.set_colorkey(BLACK)
                 sprites[name][direction].append(
@@ -127,10 +126,10 @@ class Pygame:
     """Pygame window."""
 
     def show_menu(self, scores: list[Score]) -> bool:
-        """Show scores and wait for Space, or return False on exit."""
+        """Show scores and wait for Space to start"""
         pg.init()
         try:
-            screen = pg.display.set_mode((WIDTH, HEIGHT))
+            screen = pg.display.set_mode((SIZE, SIZE))
         except pg.error:
             raise SystemExit("error: cannot open a display")
         pg.display.set_caption(TITLE)
@@ -138,13 +137,16 @@ class Pygame:
         title_font = pg.font.Font(None, 110)
         heading_font = pg.font.Font(None, 38)
         text_font = pg.font.Font(None, 27)
+        canvas = pg.Surface((800, 800))
 
         def centered(
             text: str, font: "pg.font.Font", color: tuple[int, int, int],
             y: int,
         ) -> None:
             image = font.render(text, True, color)
-            screen.blit(image, image.get_rect(center=(WIDTH // 2, y)))
+            canvas.blit(
+                image, image.get_rect(center=(canvas.get_width() // 2, y))
+            )
 
         while True:
             for event in pg.event.get():
@@ -154,22 +156,22 @@ class Pygame:
                 if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
                     return True
 
-            screen.fill(BLACK)
+            canvas.fill(BLACK)
             banner = pg.Rect(110, 75, 580, 120)
-            pg.draw.rect(screen, (230, 35, 55), banner, border_radius=18)
-            pg.draw.rect(screen, (255, 164, 0), banner.inflate(-12, -12),
+            pg.draw.rect(canvas, (230, 35, 55), banner, border_radius=18)
+            pg.draw.rect(canvas, (255, 164, 0), banner.inflate(-12, -12),
                          border_radius=13)
-            pg.draw.rect(screen, BLACK, banner.inflate(-24, -24),
+            pg.draw.rect(canvas, BLACK, banner.inflate(-24, -24),
                          width=4, border_radius=8)
             centered(TITLE.upper(), title_font, BLACK, 140)
             centered(TITLE.upper(), title_font, (255, 232, 0), 135)
             centered("PRESS SPACE TO START", heading_font, WHITE, 290)
 
             panel = pg.Rect(165, 350, 470, 370)
-            pg.draw.rect(screen, (12, 14, 35), panel, border_radius=12)
-            pg.draw.rect(screen, BLUE, panel, width=3, border_radius=12)
+            pg.draw.rect(canvas, (12, 14, 35), panel, border_radius=12)
+            pg.draw.rect(canvas, BLUE, panel, width=3, border_radius=12)
             centered("HIGH SCORES", heading_font, (255, 232, 0), 386)
-            pg.draw.line(screen, BLUE, (195, 412), (605, 412), 2)
+            pg.draw.line(canvas, BLUE, (195, 412), (605, 412), 2)
             if not scores:
                 centered("No scores yet - be the first!", text_font,
                          WHITE, 475)
@@ -178,29 +180,34 @@ class Pygame:
                 rank = text_font.render(f"{index:02}.", True, (255, 205, 0))
                 name = text_font.render(entry.name, True, WHITE)
                 score = text_font.render(f"{entry.score} pts", True, WHITE)
-                screen.blit(rank, (200, y))
-                screen.blit(name, (255, y))
-                screen.blit(score, score.get_rect(topright=(600, y)))
+                canvas.blit(rank, (200, y))
+                canvas.blit(name, (255, y))
+                canvas.blit(score, score.get_rect(topright=(600, y)))
+            # Smooth scale keeps text readable at any window size.
+            pg.transform.smoothscale(canvas, (SIZE, SIZE), screen)
             pg.display.flip()
             clock.tick(FPS)
 
-    def run(self, maze: Maze) -> None:
+    def run(self, maze: Maze, game: "Game") -> None:
         """Open the window and block until it closes."""
         pg.init()
         try:
-            screen = pg.display.set_mode((WIDTH, HEIGHT))
+            screen = pg.display.set_mode((SIZE, SIZE))
         except pg.error:
             raise SystemExit("error: cannot open a display")
         pg.display.set_caption(TITLE)
         clock = pg.time.Clock()
         font = pg.font.Font(None, 32)
+        canvas = pg.Surface((800, 800))
         rows = len(maze.grid)
         columns = len(maze.grid[0])
-        cell_size = min((WIDTH - 48) / columns, (HEIGHT - 120) / rows)
-        left = (WIDTH - columns * cell_size) / 2
-        top = 96 + (HEIGHT - 120 - rows * cell_size) / 2
+        cell_size = min((canvas.get_width() - 48) / columns,
+                        (canvas.get_height() - 120) / rows)
+        left = (canvas.get_width() - columns * cell_size) / 2
+        top = 96 + (canvas.get_height() - 120 - rows * cell_size) / 2
         wall = max(1, round(cell_size * 0.1))
         sprites = load_sprites(max(1, round(cell_size * 0.75)))
+        lives = pg.transform.scale(sprites["pacman"]["right"][0], (32, 32))
         positions = spawn_positions(maze)
         occupied = set(positions)
         directions = dict.fromkeys(
@@ -221,7 +228,7 @@ class Pygame:
                     elif event.key == pg.K_RIGHT:
                         directions["pacman"] = "right"
 
-            screen.fill(BLACK)
+            canvas.fill(BLACK)
             for y, row in enumerate(maze.grid):
                 for x, walls in enumerate(row):
                     x0 = round(left + x * cell_size)
@@ -230,18 +237,18 @@ class Pygame:
                     y1 = round(top + (y + 1) * cell_size)
 
                     if walls & WALL_N:
-                        pg.draw.line(screen, BLUE, (x0, y0), (x1, y0), wall)
+                        pg.draw.line(canvas, BLUE, (x0, y0), (x1, y0), wall)
                     if walls & WALL_E:
-                        pg.draw.line(screen, BLUE, (x1, y0), (x1, y1), wall)
+                        pg.draw.line(canvas, BLUE, (x1, y0), (x1, y1), wall)
                     if walls & WALL_S:
-                        pg.draw.line(screen, BLUE, (x0, y1), (x1, y1), wall)
+                        pg.draw.line(canvas, BLUE, (x0, y1), (x1, y1), wall)
                     if walls & WALL_W:
-                        pg.draw.line(screen, BLUE, (x0, y0), (x0, y1), wall)
+                        pg.draw.line(canvas, BLUE, (x0, y0), (x0, y1), wall)
                     if walls != SOLID and (x, y) not in occupied:
                         center = (round(left + (x + 0.5) * cell_size),
                                   round(top + (y + 0.5) * cell_size))
                         pg.draw.circle(
-                            screen, WHITE, center,
+                            canvas, WHITE, center,
                             max(1, round(cell_size * 0.07)),
                         )
 
@@ -253,8 +260,24 @@ class Pygame:
                 image = frames[frame % len(frames)]
                 center = (round(left + (x + 0.5) * cell_size),
                           round(top + (y + 0.5) * cell_size))
-                screen.blit(image, image.get_rect(center=center))
+                canvas.blit(image, image.get_rect(center=center))
 
-            screen.blit(font.render(TITLE, True, YELLOW), (24, 24))
+            canvas.blit(font.render(TITLE, True, YELLOW), (24, 24))
+            lives_text = font.render(f"\u00d7 {game.lives}", True, WHITE)
+            lives_width = lives.get_width() + 8 + lives_text.get_width()
+            lives_left = (canvas.get_width() - lives_width) // 2
+            canvas.blit(
+                lives, lives.get_rect(midleft=(lives_left, 40))
+            )
+            canvas.blit(
+                lives_text,
+                lives_text.get_rect(midleft=(lives_left + 40, 40)),
+            )
+            score_text = font.render(f"Score: {game.score}", True, WHITE)
+            canvas.blit(
+                score_text,
+                score_text.get_rect(midright=(canvas.get_width() - 24, 40)),
+            )
+            pg.transform.smoothscale(canvas, (SIZE, SIZE), screen)
             pg.display.flip()
             clock.tick(FPS)
