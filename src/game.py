@@ -22,4 +22,4 @@ class Game:
         window = Pygame()
         if window.show_menu(highscores.entries):
             maze = Maze(self.config.levels[self.level])
-            window.run(maze)
+            window.run(maze, self)
