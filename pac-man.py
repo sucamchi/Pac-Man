@@ -3,6 +3,7 @@
 import sys
 from src.config import ConfigError, load_config
 from src.game import Game
+from src.visuals import Window
 
 
 def main() -> None:
@@ -10,7 +11,8 @@ def main() -> None:
     if len(sys.argv) != 2:
         sys.exit("usage: python3 pac-man.py config.json")
     try:
-        Game(load_config(sys.argv[1])).run()
+        game = Game(load_config(sys.argv[1]))
+        Window().start(game)
     except ConfigError as e:
         sys.exit(f"error in config file: {e}")
     except KeyboardInterrupt:

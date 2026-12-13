@@ -23,7 +23,3 @@ class Maze:
         self.grid = generator.maze
         self.entry = generator.maze_entry
         self.exit = generator.maze_exit
-
-    def is_open(self, x: int, y: int) -> bool:
-        """Return True when the cell is a corridor the player can walk on."""
-        return self.grid[y][x] == 0

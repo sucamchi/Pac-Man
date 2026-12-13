@@ -1,8 +1,6 @@
 """Game state and logic"""
 
 from src.config import Config
-from src.highscore import Highscores
-from src.visuals import Pygame
 from src.maze import Maze
 
 
@@ -15,11 +13,6 @@ class Game:
         self.lives = config.lives
         self.level = 0
 
-    def run(self) -> None:
-        """Show the menu before starting the game."""
-        highscores = Highscores(self.config.highscore_filename)
-        highscores.load()
-        window = Pygame()
-        if window.show_menu(highscores.entries):
-            maze = Maze(self.config.levels[self.level])
-            window.run(maze, self)
+    def create_maze(self) -> Maze:
+        """Create the maze for the current level."""
+        return Maze(self.config.levels[self.level])

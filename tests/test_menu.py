@@ -9,7 +9,7 @@ import pytest
 from src.config import Config
 from src.game import Game
 from src.highscore import Highscores, Score
-from src.visuals import SIZE, Pygame
+from src.visuals import SIZE, Window
 
 
 def window_point(x: int, y: int) -> tuple[int, int]:
@@ -76,7 +76,7 @@ def test_menu_controls_and_rendering(
         lambda: frames.append(pg.display.get_surface().copy()),
     )
     try:
-        assert Pygame().show_menu([Score("PLAYER", 1110)]) is expected
+        assert Window().show_menu([Score("PLAYER", 1110)]) is expected
         assert len(frames) == 1
         assert frames[0].get_at(window_point(112, 135))[:3] == pytest.approx(
             (230, 35, 55), abs=3
@@ -97,7 +97,7 @@ def test_escape_does_not_close_menu(monkeypatch: pytest.MonkeyPatch) -> None:
     ])
     monkeypatch.setattr(pg.event, "get", lambda: next(events))
     try:
-        assert Pygame().show_menu([]) is True
+        assert Window().show_menu([]) is True
     finally:
         pg.quit()
 
@@ -105,29 +105,50 @@ def test_escape_does_not_close_menu(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_game_starts_only_after_menu_accepts(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
+    monkeypatch.setenv("SDL_AUDIODRIVER", "dummy")
     path = tmp_path / "scores.json"
     path.write_text('[{"name": "PLAYER", "score": 1110}]', encoding="utf-8")
     seen: list[tuple[str, int]] = []
     games: list[tuple[object, Game]] = []
     start = False
 
-    def show_menu(_window: Pygame, scores: list[Score]) -> bool:
+    def show_menu(_window: Window, scores: list[Score]) -> bool:
         seen.extend((entry.name, entry.score) for entry in scores)
         return start
 
-    monkeypatch.setattr(Pygame, "show_menu", show_menu)
+    monkeypatch.setattr(Window, "show_menu", show_menu)
     monkeypatch.setattr(
-        Pygame, "run", lambda _window, maze, game: games.append((maze, game))
+        Window, "run", lambda _window, maze, game: games.append((maze, game))
     )
     game = Game(Config(highscore_filename=str(path)))
 
-    game.run()
+    Window().start(game)
     assert seen == [("PLAYER", 1110)]
     assert not games
+    assert not pg.get_init()
     start = True
-    game.run()
+    Window().start(game)
     assert len(games) == 1
     assert games[0][1] is game
+    assert not pg.get_init()
+
+
+def test_window_closes_on_game_error(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
+    monkeypatch.setenv("SDL_AUDIODRIVER", "dummy")
+    monkeypatch.setattr(Window, "show_menu", lambda _window, _scores: True)
+
+    def fail(_game: Game) -> None:
+        raise RuntimeError("maze failed")
+
+    monkeypatch.setattr(Game, "create_maze", fail)
+    game = Game(Config(highscore_filename=str(tmp_path / "scores.json")))
+    with pytest.raises(RuntimeError, match="maze failed"):
+        Window().start(game)
+    assert not pg.get_init()
 
 
 def test_space_transitions_from_menu_to_board(
@@ -141,14 +162,29 @@ def test_space_transitions_from_menu_to_board(
         [pg.event.Event(pg.QUIT)],
     ])
     frames: list[pg.Surface] = []
+    set_modes: list[tuple[int, int]] = []
+    set_mode = pg.display.set_mode
+    displays: list[pg.Surface] = []
+
+    def open_display(size: tuple[int, int]) -> pg.Surface:
+        set_modes.append(size)
+        return set_mode(size)
+
+    def capture_frame() -> None:
+        display = pg.display.get_surface()
+        displays.append(display)
+        frames.append(display.copy())
+
     monkeypatch.setattr(pg.event, "get", lambda: next(events))
-    monkeypatch.setattr(
-        pg.display, "flip",
-        lambda: frames.append(pg.display.get_surface().copy()),
-    )
+    monkeypatch.setattr(pg.display, "set_mode", open_display)
+    monkeypatch.setattr(pg.display, "flip", capture_frame)
     try:
-        Game(Config(highscore_filename=str(tmp_path / "scores.json"))).run()
+        game = Game(Config(highscore_filename=str(tmp_path / "scores.json")))
+        Window().start(game)
         assert len(frames) == 2
+        assert set_modes == [(SIZE, SIZE)]
+        assert displays[0] is displays[1]
+        assert not pg.get_init()
         assert frames[0].get_at(window_point(112, 135))[:3] == pytest.approx(
             (230, 35, 55), abs=3
         )
