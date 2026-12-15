@@ -1,31 +1,29 @@
 # Git Guidelines for Duo Team
 
-## 1. Branching: keep `main` always working
+## 1. Branches
 
 - `main` always builds and runs. **Nobody commits directly to it.**
-- Every piece of work gets a short-lived branch off the latest `main`:
+- Every piece of work gets a branch off the latest `main`:
 
   ```bash
   git switch main && git pull
-  git switch -c feat/ghost-ai
+  git switch -c ghost-ai
   ```
 
-- Branch naming: `feat/…`, `fix/…`, `refactor/…`, `docs/…`.
-- Keep branches small and merge them within a day or two.
-- Split work by module or file (e.g. map parsing vs. rendering vs. ghost logic) so we rarely touch the same lines.
+- Keep branches small and focused
+- Split work by module or file, so we rarely touch the same lines.
 - Agree on shared interfaces (headers, objects, function signatures)
 
 ## 2. Pull requests
 
 - Every branch goes through a PR. The **other person** reviews and merges it.
 - Keep PRs small (ideally under ~300 lines).
-- PR description: what changed, why, how to test it.
+- PR description: what changed and why.
 - Before requesting review, check that:
-  - [ ] It builds with no warnings
-  - [ ] make lint passes 
-  - [ ] It runs and the feature works
-  - [ ] No debug prints or commented-out code left behind
-- On GitHub, enable branch protection on `main`: require a PR and one approval.
+  - It builds with no warnings
+  - make lint passes 
+  - It runs and the feature works
+  - No debug prints or commented-out code left behind
 - Review properly. Both of us must be able to explain every part of the code at evaluation.
 
 ## 3. Commits
@@ -40,7 +38,6 @@
   refactor(render): split draw loop into helpers
   ```
 
-- Imperative mood, subject line under ~50 characters, add a body only when the "why" isn't obvious.
 - No `wip`, `fix`, `asdf`, `stuff` commit messages.
 - Before every commit, run `git status` and `git diff --staged`. Prefer `git add -p` over `git add .`.
 
@@ -66,26 +63,14 @@
   git push --force-with-lease
   ```
 
-## 6. Communication
+## 5. Communication
 
-- Use GitHub Issues (or a shared checklist) to split tasks. **One assignee per issue** to avoid duplicated work.
 - Announce when you're about to touch a shared file or core data structure.
 - Short daily sync:
   1. What I did
   2. What I'm doing
   3. What's blocking me
 
-## 7. 42-specific notes
-
-- Evaluated code lives on the Vogsphere/intra remote. A common setup: work on GitHub with PRs, and push only a clean final `main` to intra.
-
-  ```bash
-  git remote add intra <vogsphere-url>
-  git push intra main
-  ```
-
-- Before evaluation, **clone the repo fresh into an empty folder** and build/run it there. This catches missing files, wrongly ignored files, and "works on my machine" bugs.
-- Check that the repo contains only what the subject asks for.
 
 ## Quick reference
 
@@ -103,7 +88,7 @@
 ## Daily workflow in short
 
 1. `git switch main && git pull --rebase`
-2. `git switch -c feat/my-task`
+2. `git switch -c my-task`
 3. Code, commit small and often
 4. `git fetch && git rebase origin/main`
 5. Push and open a PR

@@ -31,7 +31,7 @@ The program takes exactly one argument, a JSON config file (see the Configuratio
 ## Configuration
 
 The config is a JSON file. Unknown keys are ignored.
-Missing or invalid values are replaced with the defaults below.
+Missing or invalid values produce a warning on stderr and are replaced with safe defaults.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -41,7 +41,7 @@ Missing or invalid values are replaced with the defaults below.
 | `points_per_super_pacgum` | integer | `50` | Points for a power pellet, minimum 0 |
 | `points_per_ghost` | integer | `200` | Points for an edible ghost, minimum 0 |
 | `level_max_time` | integer | `90` | Level time limit in seconds, minimum 1 |
-| `seed` | integer | `42` | Seed for the first level, minimum 0 |
+| `seed` | integer | `42` | Seed for the first level, minimum 1 |
 
 Example: see `config.json`.
 
@@ -66,8 +66,8 @@ The file is a JSON list, for example:
 ## Maze Generation
 
 The maze adapter uses the bundled
-[MazeGenerator](mazegenerator/mazegenerator.py) with each level's configured
-width, height, and seed. It generates an imperfect maze with loops and attempts
+[MazeGenerator](mazegenerator/mazegenerator.py) with a fixed size of 15 by 15.
+It generates an imperfect maze with loops and attempts
 to remove dead ends. When the maze is large enough, it includes a blocked `42`
 pattern in the center.
 
@@ -75,10 +75,9 @@ Each cell stores its walls as a bitmask: north `1`, east `2`, south `4`, and
 west `8`. A cell with value `15` is treated as solid. The generator also finds
 the shortest path between its entry and exit.
 
-The default first-level seed is `42`; a positive seed gives a repeatable maze,
-while `0` selects a random seed. Later levels default to `0`, though individual
-levels can specify their own seed. The current game only displays the first
-level.
+The game has a fixed count of 10 levels. The first uses the configured seed
+(default `42`); later levels use random seeds. The current game only displays
+the first level; progression is not implemented yet.
 
 ## Implementation
 
