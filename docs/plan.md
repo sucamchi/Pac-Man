@@ -128,13 +128,11 @@ Goal: config loads, maze draws, player moves, ESC exits. No ghosts, no score.
 1. **Maze adapter** (`pacman/maze.py`), subject V.4.
    - Wrap `MazeGenerator` with `perfect=False`.
    - Expose a simple grid plus entry and exit.
-   - Validate width, height, and seed from the config.
+   - Use a fixed 15 by 15 maze and validate the first-level seed.
    - Catch generator failures and show a clean error, not a traceback.
    - Test at least three seeds, including 42 and a random one.
-2. **Level list** (`Game` or a small level builder).
-   - Build the configured levels. Every level after the first gets a random
-     seed.
-   - Keep at least 10 levels even if the config lists fewer.
+2. **Levels** (`Game`).
+   - Use 10 levels. Every level after the first gets a random seed.
 3. **Player movement** (`pacman/game.py`), subject VI.2.
    - Spawn in the middle of the maze.
    - Grid position, current direction, buffered next direction.

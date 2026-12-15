@@ -1,31 +1,16 @@
 # Project management
 
-This file is the project management evidence required by the subject.
+## Team and ownership
 
-Related documents:
-
-- `plan.md`: the ordered technical plan, step by step.
-- `../README.md`: the user documentation.
-
-## 1. Team and ownership
-
-| Member | Login | Role | Owns |
-|---|---|---|---|
-| Member A | `scamlett` | Presentation and data | `visuals.py`, `config.py`, `highscore.py`, README, packaging |
-| Member B | `lupalomi` | Simulation | `maze.py`, `game.py`, level flow, ghosts, cheat mode, testing |
+| Member | Login | Role
+|---|---|---|
+| A | `scamlett` | Visuals, config file, maze, documentation |
+| B | `lupalomi` | Simulation, game logic, level flow, ghosts, testing |
 
 Both members review each other's pull requests and can explain the other's code.
 
-Working agreement:
+## Kanban board
 
-- One branch per card, named `feat/...` or `fix/...`.
-- Small pull requests, reviewed by the other member before merge.
-- No direct pushes to `main` after setup.
-
-## 2. Kanban board
-
-Columns follow the flow of a card. Keep at most three cards per person in
-In progress. A card is there because work started, not because it exists.
 
 Format: `[owner] [phase] description (started YYYY-MM-DD)`.
 
@@ -75,40 +60,3 @@ A card enters Review only when it passes lint and the manual check.
 Move finished cards here with the finish date. Do not delete them.
 
 - [x] P0 Repository skeleton and docs (YYYY-MM-DD)
-
-## 3. Gantt (15 working days)
-
-Replace `Day 1` with a real date in the header row, for example
-`Mon 16 Nov`. The bars show planned work, not actual. Record actuals in
-section 6.
-
-Legend: `####` = planned, `....` = buffer or part time.
-
-| Work item | Owner | D1 | D2 | D3 | D4 | D5 | D6 | D7 | D8 | D9 | D10 | D11 | D12 | D13 | D14 | D15 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Setup, pygame install, maze spike | Both | #### | | | | | | | | | | | | | | |
-| Config loader | A | | #### | #### | | | | | | | | | | | | |
-| Pygame shell, scenes, draw helpers | A | | #### | #### | #### | | | | | | | | | | | |
-| Maze adapter, level list | B | | #### | #### | #### | | | | | | | | | | | |
-| Player movement and collision | B | | | | #### | #### | | | | | | | | | | |
-| Pacgums, score, lives, timer | B | | | | | | #### | #### | | | | | | | | |
-| HUD and main menu | A | | | | | | #### | #### | #### | | | | | | | |
-| Highscores and name entry | A | | | | | | | #### | #### | | | | | | | |
-| Ghosts, chase, edible, respawn | B | | | | | | | | #### | #### | #### | | | | | |
-| Ghost visuals and power feedback | A | | | | | | | | | #### | #### | | | | | |
-| Robustness and fault matrix | A | | | | | | | | | | | #### | #### | | | |
-| Cheat mode and error handling | B | | | | | | | | | | | #### | #### | | | |
-| Tests and manual acceptance | Both | | | | | | | | | | | | #### | #### | | |
-| README and pygame docs | A | | | | | | | | | | | | | #### | #### | |
-| Packaging and clean-machine test | A | | | | | | | | | | | | | | #### | |
-| Project management and demo prep | B | | | | | | | | | | | | | #### | #### | #### |
-| Buffer and bug fixing | Both | | | | | | | | | | | | | | .... | #### |
-
-## Defence checklist
-
-- Demo script rehearsed: menu, play, cheat mode, highscore, packaged build.
-- Live config edit tested: change lives, points, time limit, and start again.
-- Recode practice: points per pacgum, ghost speed, cheat key, timeout rule.
-- Each member explains the other member's modules.
-- Repository clean: no caches, no venv, no wheel, no personal paths.
-- README first line exact, all required sections present.
