@@ -1,6 +1,5 @@
 """File for mazegenerator implementation"""
 
-from src.config import LevelConfig
 from mazegenerator import MazeGenerator
 
 WALL_N = 1
@@ -13,12 +12,11 @@ SOLID = 15  # all four walls closed for 42 pattern.
 class Maze:
     """One level maze built by mazegenerator"""
 
-    def __init__(self, config: LevelConfig) -> None:
-        self.config = config
+    def __init__(self, seed: int) -> None:
         generator = MazeGenerator(
-            size=(config.width, config.height),
+            size=(15, 15),
             perfect=False,
-            seed=config.seed
+            seed=seed
         )
         self.grid = generator.maze
         self.entry = generator.maze_entry
