@@ -107,7 +107,8 @@ def test_game_starts_only_after_menu_accepts(
 ) -> None:
     monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
     monkeypatch.setenv("SDL_AUDIODRIVER", "dummy")
-    path = tmp_path / "scores.json"
+    monkeypatch.chdir(tmp_path)
+    path = tmp_path / "highscores.json"
     path.write_text('[{"name": "PLAYER", "score": 1110}]', encoding="utf-8")
     seen: list[tuple[str, int]] = []
     games: list[tuple[object, Game]] = []
@@ -121,7 +122,7 @@ def test_game_starts_only_after_menu_accepts(
     monkeypatch.setattr(
         Window, "run", lambda _window, maze, game: games.append((maze, game))
     )
-    game = Game(Config(highscore_filename=str(path)))
+    game = Game(Config())
 
     Window().start(game)
     assert seen == [("PLAYER", 1110)]
@@ -139,13 +140,14 @@ def test_window_closes_on_game_error(
 ) -> None:
     monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
     monkeypatch.setenv("SDL_AUDIODRIVER", "dummy")
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(Window, "show_menu", lambda _window, _scores: True)
 
     def fail(_game: Game) -> None:
         raise RuntimeError("maze failed")
 
     monkeypatch.setattr(Game, "create_maze", fail)
-    game = Game(Config(highscore_filename=str(tmp_path / "scores.json")))
+    game = Game(Config())
     with pytest.raises(RuntimeError, match="maze failed"):
         Window().start(game)
     assert not pg.get_init()
@@ -156,6 +158,7 @@ def test_space_transitions_from_menu_to_board(
 ) -> None:
     monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
     monkeypatch.setenv("SDL_AUDIODRIVER", "dummy")
+    monkeypatch.chdir(tmp_path)
     events = iter([
         [], [pg.event.Event(pg.KEYDOWN, key=pg.K_SPACE)],
         [pg.event.Event(pg.KEYDOWN, key=pg.K_ESCAPE)],
@@ -179,7 +182,7 @@ def test_space_transitions_from_menu_to_board(
     monkeypatch.setattr(pg.display, "set_mode", open_display)
     monkeypatch.setattr(pg.display, "flip", capture_frame)
     try:
-        game = Game(Config(highscore_filename=str(tmp_path / "scores.json")))
+        game = Game(Config())
         Window().start(game)
         assert len(frames) == 2
         assert set_modes == [(SIZE, SIZE)]

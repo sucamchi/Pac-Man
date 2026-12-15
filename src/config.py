@@ -3,33 +3,23 @@
 import json
 import sys
 from pathlib import Path
-from typing import Any
+from dataclasses import dataclass
 
 
 class ConfigError(Exception):
-    """Raised when the config file has an error."""
+    """Raised for config file errors."""
 
 
+@dataclass
 class Config:
-    """All game settings, already validated and clamped."""
+    """Game configuration settings. Dataclass lets us store them easily."""
 
-    def __init__(
-        self,
-        highscore_filename: str = "highscores.json",
-        lives: int = 3,
-        points_per_pacgum: int = 10,
-        points_per_super_pacgum: int = 50,
-        points_per_ghost: int = 200,
-        level_max_time: int = 90,
-        seed: int = 42,
-    ) -> None:
-        self.highscore_filename = highscore_filename
-        self.lives = lives
-        self.points_per_pacgum = points_per_pacgum
-        self.points_per_super_pacgum = points_per_super_pacgum
-        self.points_per_ghost = points_per_ghost
-        self.level_max_time = level_max_time
-        self.seed = seed
+    lives: int = 3
+    points_per_pacgum: int = 10
+    points_per_super_pacgum: int = 50
+    points_per_ghost: int = 200
+    level_max_time: int = 90
+    seed: int = 42
 
 
 def load_config(path: str) -> Config:
@@ -53,10 +43,9 @@ def load_config(path: str) -> Config:
     return build(data)
 
 
-def build(data: dict[str, Any]) -> Config:
-    """Merge file values with defaults, warning on bad values."""
+def build(data: dict[str, int]) -> Config:
+    """Build config from data, with defaults and min checks"""
     return Config(
-        highscore_filename=text(data, "highscore_filename", "highscores.json"),
         lives=_int(data, "lives", 3, 1),
         points_per_pacgum=_int(data, "points_per_pacgum", 10, 0),
         points_per_super_pacgum=_int(
@@ -69,9 +58,9 @@ def build(data: dict[str, Any]) -> Config:
 
 
 def _int(
-    data: dict[str, Any], key: str, default: int, minimum: int
+    data: dict[str, int], key: str, default: int, minimum: int
 ) -> int:
-    """Get an int from data"""
+    """Parse an int from data"""
     if key not in data:
         warn(f"{key} is missing, reverting to default {default}")
         return default
@@ -86,18 +75,6 @@ def _int(
     return value
 
 
-def text(data: dict[str, Any], key: str, default: str) -> str:
-    """Get a text value."""
-    if key not in data:
-        warn(f"{key} is missing, reverting to {default}")
-        return default
-    value = data[key]
-    if not isinstance(value, str) or not value:
-        warn(f"{key} must be a non-empty string, reverting to {default}")
-        return default
-    return value
-
-
 def warn(message: str) -> None:
-    """Print a warning."""
+    """Print a warning to stderr"""
     print(f"config: {message}", file=sys.stderr)

@@ -133,7 +133,7 @@ class Window:
     def start(self, game: Game) -> None:
         """Show the menu and run the game in the same window."""
         try:
-            highscores = Highscores(game.config.highscore_filename)
+            highscores = Highscores("highscores.json")
             highscores.load()
             if self.show_menu(highscores.entries):
                 self.run(game.create_maze(), game)

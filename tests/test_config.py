@@ -19,7 +19,7 @@ def test_missing_keys_get_defaults(
     assert config.seed == 42
     warnings = capsys.readouterr().err
     assert "config: lives is missing, reverting to default 3\n" in warnings
-    assert "config: highscore_filename is missing, reverting to highscores.json\n" in warnings
+    assert "highscore_filename" not in warnings
     assert "levels" not in warnings
 
 
@@ -51,7 +51,7 @@ def test_bad_values_are_clamped(
 
 def test_unknown_level_keys_are_ignored(capsys: pytest.CaptureFixture[str]) -> None:
     config = build({
-        "highscore_filename": "scores.json",
+        "highscore_filename": "",
         "lives": 3,
         "points_per_pacgum": 10,
         "points_per_super_pacgum": 50,
@@ -69,15 +69,10 @@ def test_unknown_level_keys_are_ignored(capsys: pytest.CaptureFixture[str]) -> N
 def test_invalid_types_warn_and_use_defaults(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    config = build({"lives": True, "highscore_filename": ""})
+    config = build({"lives": True})
     assert config.lives == 3
-    assert config.highscore_filename == "highscores.json"
     warnings = capsys.readouterr().err
     assert "config: lives must be an integer, reverting to default 3\n" in warnings
-    assert (
-        "config: highscore_filename must be a non-empty string, "
-        "reverting to highscores.json\n"
-    ) in warnings
 
 
 def test_zero_seed_is_clamped(capsys: pytest.CaptureFixture[str]) -> None:

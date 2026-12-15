@@ -35,7 +35,6 @@ Missing or invalid values produce a warning on stderr and are replaced with safe
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `highscore_filename` | string | `highscores.json` | File used to persist scores |
 | `lives` | integer | `3` | Starting lives, minimum 1 |
 | `points_per_pacgum` | integer | `10` | Points for a small dot, minimum 0 |
 | `points_per_super_pacgum` | integer | `50` | Points for a power pellet, minimum 0 |
@@ -53,7 +52,8 @@ Example: see `config.json`.
 
 ## Highscore
 
-The main menu displays the top 10 entries from the configured highscore file.
+The main menu displays the top 10 entries from `highscores.json` in the
+current working directory.
 The file is a JSON list, for example:
 
 ```json
