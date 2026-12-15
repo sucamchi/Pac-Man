@@ -39,7 +39,7 @@ Missing or invalid values produce a warning on stderr and are replaced with safe
 | `points_per_pacgum` | integer | `10` | Points for a small dot, minimum 0 |
 | `points_per_super_pacgum` | integer | `50` | Points for a power pellet, minimum 0 |
 | `points_per_ghost` | integer | `200` | Points for an edible ghost, minimum 0 |
-| `level_max_time` | integer | `90` | Level time limit in seconds, minimum 1 |
+| `time` | integer | `90` | Level time limit in seconds, minimum 1 |
 | `seed` | integer | `42` | Seed for the first level, minimum 1 |
 
 Example: see `config.json`.

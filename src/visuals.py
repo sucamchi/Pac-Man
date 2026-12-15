@@ -215,6 +215,7 @@ class Window:
         directions = dict.fromkeys(
             ("pacman", "red", "pink", "blue", "yellow"), "right"
         )
+        start_time = pg.time.get_ticks()
 
         while True:
             for event in pg.event.get():
@@ -254,7 +255,8 @@ class Window:
                             max(1, round(cell_size * 0.07)),
                         )
 
-            frame = pg.time.get_ticks() // ANIMATION_MS
+            now = pg.time.get_ticks()
+            frame = now // ANIMATION_MS
             for name, (x, y) in zip(
                 ("pacman", "red", "pink", "blue", "yellow"), positions
             ):
@@ -264,7 +266,11 @@ class Window:
                           round(top + (y + 0.5) * cell_size))
                 canvas.blit(image, image.get_rect(center=center))
 
-            canvas.blit(font.render(TITLE, True, YELLOW), (24, 24))
+            time_left = max(0, game.config.time - (now - start_time) // 1000)
+            canvas.blit(font.render(f"Level: {game.level + 1}", True, WHITE),
+                        (24, 16))
+            canvas.blit(font.render(f"Time: {time_left}s", True, WHITE),
+                        (24, 48))
             lives_text = font.render(f"\u00d7 {game.lives}", True, WHITE)
             lives_width = lives.get_width() + 8 + lives_text.get_width()
             lives_left = (canvas.get_width() - lives_width) // 2
