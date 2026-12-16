@@ -12,7 +12,7 @@ os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
 import pygame as pg  # noqa: E402, silence pygame banner
 
 TITLE = "Pac-Man"
-SIZE = 800
+SIZE = 1000
 FPS = 60
 BLACK = (0, 0, 0)
 YELLOW = (255, 255, 0)
@@ -245,7 +245,7 @@ class Window:
                     elif game.state == GameState.PAUSED:
                         if event.key == pg.K_SPACE:
                             game.toggle_pause()
-                        elif event.key in (pg.K_ESCAPE, pg.K_m):
+                        elif event.key == pg.K_ESCAPE:
                             game.return_to_menu()
                             return True
                     elif game.state == GameState.GAME_OVER:
@@ -333,8 +333,8 @@ class Window:
                     ),
                 )
                 canvas.blit(
-                    font.render("ESC or M: MAIN MENU", True, WHITE),
-                    font.render("ESC or M: MAIN MENU", True, WHITE).get_rect(
+                    font.render("ESC: MAIN MENU", True, WHITE),
+                    font.render("ESC: MAIN MENU", True, WHITE).get_rect(
                         center=(400, 460)
                     ),
                 )
