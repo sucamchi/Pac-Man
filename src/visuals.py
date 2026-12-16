@@ -6,6 +6,7 @@ from pathlib import Path
 from src.game import Game
 from src.maze import Maze, SOLID, WALL_N, WALL_E, WALL_S, WALL_W
 from src.highscore import Highscores, Score
+from src.entities import Player, Direction
 
 os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
 
@@ -71,6 +72,21 @@ SPRITE_FILES: dict[str, dict[str, tuple[str, ...]]] = {
         "up": ("ghosts/yellow/up/sprite-6-5.png",
                "ghosts/yellow/up/sprite-6-6.png"),
     },
+}
+
+KEY_DIRECTION: dict[int, Direction] = {
+    pg.K_UP: Direction.NORTH,
+    pg.K_RIGHT: Direction.EAST,
+    pg.K_DOWN: Direction.SOUTH,
+    pg.K_LEFT: Direction.WEST,
+}
+
+SPRITE_DIRECTION: dict[Direction, str] = {
+    Direction.NONE: "right",
+    Direction.NORTH: "up",
+    Direction.EAST: "right",
+    Direction.SOUTH: "down",
+    Direction.WEST: "left",
 }
 
 
@@ -197,7 +213,7 @@ class Window:
             clock.tick(FPS)
 
     def run(self, maze: Maze, game: Game) -> None:
-        """Draw the board until the window closes."""
+        """Draw the board and handle player movement."""
         clock = pg.time.Clock()
         font = pg.font.Font(None, 32)
         canvas = pg.Surface((800, 800))
@@ -210,8 +226,12 @@ class Window:
         wall = max(1, round(cell_size * 0.1))
         sprites = load_sprites(max(1, round(cell_size * 0.75)))
         lives = pg.transform.scale(sprites["pacman"]["right"][0], (32, 32))
+
         positions = spawn_positions(maze)
         occupied = set(positions)
+
+        player = Player(*positions[0], lives=game.lives)
+
         directions = dict.fromkeys(
             ("pacman", "red", "pink", "blue", "yellow"), "right"
         )
@@ -221,16 +241,12 @@ class Window:
                 if event.type == pg.QUIT:
                     return
                 elif event.type == pg.KEYDOWN:
-                    if event.key == pg.K_UP:
-                        directions["pacman"] = "up"
-                    elif event.key == pg.K_DOWN:
-                        directions["pacman"] = "down"
-                    elif event.key == pg.K_LEFT:
-                        directions["pacman"] = "left"
-                    elif event.key == pg.K_RIGHT:
-                        directions["pacman"] = "right"
+                    if event.key in KEY_DIRECTION:
+                        player.set_direction(KEY_DIRECTION[event.key])
+                        player.move(maze)
 
             canvas.fill(BLACK)
+
             for y, row in enumerate(maze.grid):
                 for x, walls in enumerate(row):
                     x0 = round(left + x * cell_size)
@@ -246,6 +262,7 @@ class Window:
                         pg.draw.line(canvas, BLUE, (x0, y1), (x1, y1), wall)
                     if walls & WALL_W:
                         pg.draw.line(canvas, BLUE, (x0, y0), (x0, y1), wall)
+
                     if walls != SOLID and (x, y) not in occupied:
                         center = (round(left + (x + 0.5) * cell_size),
                                   round(top + (y + 0.5) * cell_size))
@@ -254,7 +271,11 @@ class Window:
                             max(1, round(cell_size * 0.07)),
                         )
 
+            positions[0] = player.get_position()
+            directions["pacman"] = SPRITE_DIRECTION[player.direction]
+
             frame = pg.time.get_ticks() // ANIMATION_MS
+
             for name, (x, y) in zip(
                 ("pacman", "red", "pink", "blue", "yellow"), positions
             ):
@@ -268,6 +289,7 @@ class Window:
             lives_text = font.render(f"\u00d7 {game.lives}", True, WHITE)
             lives_width = lives.get_width() + 8 + lives_text.get_width()
             lives_left = (canvas.get_width() - lives_width) // 2
+
             canvas.blit(
                 lives, lives.get_rect(midleft=(lives_left, 40))
             )
@@ -275,11 +297,13 @@ class Window:
                 lives_text,
                 lives_text.get_rect(midleft=(lives_left + 40, 40)),
             )
+
             score_text = font.render(f"Score: {game.score}", True, WHITE)
             canvas.blit(
                 score_text,
                 score_text.get_rect(midright=(canvas.get_width() - 24, 40)),
             )
+
             pg.transform.smoothscale(canvas, (SIZE, SIZE), self.screen)
             pg.display.flip()
             clock.tick(FPS)
