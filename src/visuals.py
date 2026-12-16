@@ -3,7 +3,7 @@
 import os
 from pathlib import Path
 
-from src.game import Game
+from src.game import Game, GameState
 from src.maze import Maze, SOLID, WALL_N, WALL_E, WALL_S, WALL_W
 from src.highscore import Highscores, Score
 
@@ -135,8 +135,14 @@ class Window:
         try:
             highscores = Highscores("highscores.json")
             highscores.load()
-            if self.show_menu(highscores.entries):
-                self.run(game.create_maze(), game)
+            while True:
+                game.return_to_menu()
+                if not self.show_menu(highscores.entries):
+                    return
+                game.start()
+                result = self.run(game.create_maze(), game)
+                if result is not True:
+                    return
         finally:
             pg.quit()
 
@@ -196,7 +202,7 @@ class Window:
             pg.display.flip()
             clock.tick(FPS)
 
-    def run(self, maze: Maze, game: Game) -> None:
+    def run(self, maze: Maze, game: Game) -> bool:
         """Draw the board until the window closes."""
         clock = pg.time.Clock()
         font = pg.font.Font(None, 32)
@@ -215,21 +221,49 @@ class Window:
         directions = dict.fromkeys(
             ("pacman", "red", "pink", "blue", "yellow"), "right"
         )
-        start_time = pg.time.get_ticks()
+        playing_ms = 0
+        animation_ms = 0
+        previous_time = pg.time.get_ticks()
 
         while True:
+            now = pg.time.get_ticks()
             for event in pg.event.get():
                 if event.type == pg.QUIT:
-                    return
+                    return False
                 elif event.type == pg.KEYDOWN:
-                    if event.key == pg.K_UP:
-                        directions["pacman"] = "up"
-                    elif event.key == pg.K_DOWN:
-                        directions["pacman"] = "down"
-                    elif event.key == pg.K_LEFT:
-                        directions["pacman"] = "left"
-                    elif event.key == pg.K_RIGHT:
-                        directions["pacman"] = "right"
+                    if game.state == GameState.PLAYING:
+                        if event.key == pg.K_SPACE:
+                            game.toggle_pause()
+                        elif event.key == pg.K_UP:
+                            directions["pacman"] = "up"
+                        elif event.key == pg.K_DOWN:
+                            directions["pacman"] = "down"
+                        elif event.key == pg.K_LEFT:
+                            directions["pacman"] = "left"
+                        elif event.key == pg.K_RIGHT:
+                            directions["pacman"] = "right"
+                    elif game.state == GameState.PAUSED:
+                        if event.key == pg.K_SPACE:
+                            game.toggle_pause()
+                        elif event.key in (pg.K_ESCAPE, pg.K_m):
+                            game.return_to_menu()
+                            return True
+                    elif game.state == GameState.GAME_OVER:
+                        if event.key in (pg.K_SPACE, pg.K_RETURN):
+                            game.return_to_menu()
+                            return True
+
+            if game.state == GameState.PLAYING:
+                playing_ms += now - previous_time
+                animation_ms += now - previous_time
+            previous_time = now
+
+            time_left = max(
+                0,
+                game.config.time - playing_ms // 1000,
+            )
+            if time_left == 0:
+                game.game_over()
 
             canvas.fill(BLACK)
             for y, row in enumerate(maze.grid):
@@ -255,8 +289,7 @@ class Window:
                             max(1, round(cell_size * 0.07)),
                         )
 
-            now = pg.time.get_ticks()
-            frame = now // ANIMATION_MS
+            frame = animation_ms // ANIMATION_MS
             for name, (x, y) in zip(
                 ("pacman", "red", "pink", "blue", "yellow"), positions
             ):
@@ -266,7 +299,6 @@ class Window:
                           round(top + (y + 0.5) * cell_size))
                 canvas.blit(image, image.get_rect(center=center))
 
-            time_left = max(0, game.config.time - (now - start_time) // 1000)
             canvas.blit(font.render(f"Level: {game.level + 1}", True, WHITE),
                         (24, 16))
             canvas.blit(font.render(f"Time: {time_left}s", True, WHITE),
@@ -286,6 +318,47 @@ class Window:
                 score_text,
                 score_text.get_rect(midright=(canvas.get_width() - 24, 40)),
             )
+            if game.state == GameState.PAUSED:
+                panel = pg.Rect(170, 300, 460, 220)
+                pg.draw.rect(canvas, (12, 14, 35), panel, border_radius=12)
+                pg.draw.rect(canvas, BLUE, panel, width=3, border_radius=12)
+                title = pg.font.Font(None, 72).render(
+                    "PAUSED", True, (255, 232, 0)
+                )
+                canvas.blit(title, title.get_rect(center=(400, 360)))
+                canvas.blit(
+                    font.render("SPACE: RESUME", True, WHITE),
+                    font.render("SPACE: RESUME", True, WHITE).get_rect(
+                        center=(400, 420)
+                    ),
+                )
+                canvas.blit(
+                    font.render("ESC or M: MAIN MENU", True, WHITE),
+                    font.render("ESC or M: MAIN MENU", True, WHITE).get_rect(
+                        center=(400, 460)
+                    ),
+                )
+            elif game.state == GameState.GAME_OVER:
+                panel = pg.Rect(170, 300, 460, 220)
+                pg.draw.rect(canvas, (12, 14, 35), panel, border_radius=12)
+                pg.draw.rect(canvas, (230, 35, 55), panel,
+                             width=3, border_radius=12)
+                title = pg.font.Font(None, 72).render(
+                    "GAME OVER", True, (255, 232, 0)
+                )
+                canvas.blit(title, title.get_rect(center=(400, 350)))
+                canvas.blit(
+                    font.render(f"Final score: {game.score}", True, WHITE),
+                    font.render(
+                        f"Final score: {game.score}", True, WHITE
+                    ).get_rect(center=(400, 405)),
+                )
+                canvas.blit(
+                    font.render("SPACE: MAIN MENU", True, WHITE),
+                    font.render("SPACE: MAIN MENU", True, WHITE).get_rect(
+                        center=(400, 455)
+                    ),
+                )
             pg.transform.smoothscale(canvas, (SIZE, SIZE), self.screen)
             pg.display.flip()
             clock.tick(FPS)

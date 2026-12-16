@@ -54,8 +54,29 @@ class Highscores:
 
     def add(self, name: str, score: int) -> None:
         """Validate and insert a new score"""
-        pass
+        if (
+            not isinstance(name, str)
+            or not 1 <= len(name) <= 10
+            or not all(char.isalnum() or char == " " for char in name)
+            or not isinstance(score, int)
+            or isinstance(score, bool)
+            or score < 0
+        ):
+            return
+        self.entries.append(Score(name, score))
+        self.entries.sort(key=lambda entry: entry.score, reverse=True)
+        self.entries = self.entries[:10]
 
     def save(self) -> None:
         """Write entries to disk"""
-        pass
+        try:
+            data = [
+                {"name": entry.name, "score": entry.score}
+                for entry in self.entries
+            ]
+            Path(self.filename).write_text(
+                json.dumps(data), encoding="utf-8"
+            )
+        except (OSError, UnicodeError) as error:
+            print(f"highscores: cannot write {self.filename}: {error}",
+                  file=sys.stderr)
