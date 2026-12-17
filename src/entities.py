@@ -95,6 +95,25 @@ class Player(MobileEntity):
         """Initialize the player."""
         super().__init__(x, y)
         self.lives: int = lives
+        self.requested_direction: Direction = Direction.NONE
+
+    def request_direction(self, direction: Direction) -> None:
+        """Store the requested movement direction."""
+        self.requested_direction = direction
+
+    def move(self, maze: Maze) -> bool:
+        """Try the requested direction before the current direction."""
+        if (self.requested_direction != Direction.NONE and
+           self.requested_direction != self.direction):
+            previous_direction = self.direction
+            self.set_direction(self.requested_direction)
+
+            if super().move(maze):
+                return True
+
+            self.set_direction(previous_direction)
+
+        return super().move(maze)
 
 
 class Ghost(MobileEntity):

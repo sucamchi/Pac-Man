@@ -21,6 +21,7 @@ WHITE = (255, 255, 255)
 BLUE = (40, 40, 255)
 ASSETS = Path(__file__).parent / "../assets"
 ANIMATION_MS = 200
+PLAYER_MOVE_MS = 150
 SPRITE_FILES: dict[str, dict[str, tuple[str, ...]]] = {
     "pacman": {
         "down": ("pacman/down/1.png", "pacman/down/2.png",
@@ -114,9 +115,7 @@ def spawn_positions(maze: Maze) -> list[tuple[int, int]]:
     return positions
 
 
-def load_sprites(
-    size: int,
-) -> dict[str, dict[str, list["pg.Surface"]]]:
+def load_sprites(size: int,) -> dict[str, dict[str, list["pg.Surface"]]]:
     """Load and scale the board sprites once for this maze."""
     sprites: dict[str, dict[str, list["pg.Surface"]]] = {}
     for name, directions in SPRITE_FILES.items():
@@ -229,12 +228,13 @@ class Window:
 
         positions = spawn_positions(maze)
         occupied = set(positions)
-
         player = Player(*positions[0], lives=game.lives)
-
+        player = Player(*positions[0], lives=game.lives)
         directions = dict.fromkeys(
             ("pacman", "red", "pink", "blue", "yellow"), "right"
         )
+        player_previous_position = player.get_position()
+        move_started = pg.time.get_ticks() - PLAYER_MOVE_MS
 
         while True:
             for event in pg.event.get():
@@ -242,8 +242,24 @@ class Window:
                     return
                 elif event.type == pg.KEYDOWN:
                     if event.key in KEY_DIRECTION:
-                        player.set_direction(KEY_DIRECTION[event.key])
-                        player.move(maze)
+                        player.request_direction(KEY_DIRECTION[event.key])
+
+            current_time = pg.time.get_ticks()
+            elapsed = current_time - move_started
+
+            if elapsed >= PLAYER_MOVE_MS:
+                previous_position = player.get_position()
+
+                if player.move(maze):
+                    player_previous_position = previous_position
+                    move_started = current_time
+                    directions["pacman"] = SPRITE_DIRECTION[player.direction]
+
+            progress = min(1.0, (current_time - move_started) / PLAYER_MOVE_MS)
+            previous_x, previous_y = player_previous_position
+            target_x, target_y = player.get_position()
+            player_draw_x = previous_x + (target_x - previous_x) * progress
+            player_draw_y = previous_y + (target_y - previous_y) * progress
 
             canvas.fill(BLACK)
 
@@ -272,8 +288,6 @@ class Window:
                         )
 
             positions[0] = player.get_position()
-            directions["pacman"] = SPRITE_DIRECTION[player.direction]
-
             frame = pg.time.get_ticks() // ANIMATION_MS
 
             for name, (x, y) in zip(
@@ -281,8 +295,15 @@ class Window:
             ):
                 frames = sprites[name][directions[name]]
                 image = frames[frame % len(frames)]
-                center = (round(left + (x + 0.5) * cell_size),
-                          round(top + (y + 0.5) * cell_size))
+                draw_x = float(x)
+                draw_y = float(y)
+
+                if name == "pacman":
+                    draw_x = player_draw_x
+                    draw_y = player_draw_y
+
+                center = (round(left + (draw_x + 0.5) * cell_size),
+                          round(top + (draw_y + 0.5) * cell_size))
                 canvas.blit(image, image.get_rect(center=center))
 
             canvas.blit(font.render(TITLE, True, YELLOW), (24, 24))
