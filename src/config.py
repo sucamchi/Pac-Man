@@ -18,7 +18,7 @@ class Config:
     points_per_pacgum: int = 10
     points_per_super_pacgum: int = 50
     points_per_ghost: int = 200
-    level_max_time: int = 90
+    time: int = 90
     seed: int = 42
 
 
@@ -52,7 +52,7 @@ def build(data: dict[str, int]) -> Config:
             data, "points_per_super_pacgum", 50, 0
         ),
         points_per_ghost=_int(data, "points_per_ghost", 200, 0),
-        level_max_time=_int(data, "level_max_time", 90, 1),
+        time=_int(data, "time", 90, 1),
         seed=_int(data, "seed", 42, 1),
     )
 
