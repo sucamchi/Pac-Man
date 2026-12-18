@@ -32,7 +32,9 @@ def test_load_highscores_sorts_and_skips_invalid_entries(
 
     scores.load()
 
-    assert [entry.score for entry in scores.entries] == list(range(11, 1, -1))
+    assert [(entry.name, entry.score) for entry in scores.entries] == [
+        (f"Player {i}", i) for i in range(11, 1, -1)
+    ]
     assert "invalid entry" in capsys.readouterr().err
 
 
@@ -133,6 +135,47 @@ def test_game_starts_only_after_menu_accepts(
     assert len(games) == 1
     assert games[0][1] is game
     assert not pg.get_init()
+
+
+def test_fake_highscores_load_and_render_in_menu(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
+    monkeypatch.setenv("SDL_AUDIODRIVER", "dummy")
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "highscores.json").write_text(json.dumps([
+        {"name": "PAC MAN", "score": 450},
+        {"name": "BLINKY", "score": 1200},
+        {"name": "PINKY", "score": 0},
+    ]), encoding="utf-8")
+    events = iter([[], [pg.event.Event(pg.QUIT)]])
+    monkeypatch.setattr(pg.event, "get", lambda: next(events))
+    rendered: list[str] = []
+    font_factory = pg.font.Font
+
+    class RecordingFont:
+        def __init__(self, size: int) -> None:
+            self.font = font_factory(None, size)
+
+        def render(
+            self, text: str, antialias: bool, color: tuple[int, int, int]
+        ) -> pg.Surface:
+            rendered.append(text)
+            return self.font.render(text, antialias, color)
+
+    window = Window()
+    monkeypatch.setattr(pg.font, "Font", lambda _name,
+                        size: RecordingFont(size))
+    window.start(Game(Config()))
+
+    entries = [
+        text for text in rendered
+        if text in {"BLINKY", "PAC MAN", "PINKY",
+                    "1200 pts", "450 pts", "0 pts"}
+    ]
+    assert entries == [
+        "BLINKY", "1200 pts", "PAC MAN", "450 pts", "PINKY", "0 pts"
+    ]
 
 
 def test_window_closes_on_game_error(
