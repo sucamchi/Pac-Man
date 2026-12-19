@@ -17,13 +17,10 @@ Format: `[owner] [phase] description (started YYYY-MM-DD)`.
 ### Backlog
 
 - [ ] [A] P2 Ghost sprite art and edible flashing
-- [ ] [A] P2 Pause menu (resume, main menu)
 - [ ] [A] P2 Game over and victory screens with name entry
 - [ ] [A] P4 Faulty config test matrix
 - [ ] [A] P5 PyInstaller spec and Linux build
 - [ ] [A] P5 itch.io unlisted build and link
-- [ ] [B] P2 Level timer and timeout rule
-- [ ] [B] P2 Pacgums, super-pacgums, score, lives, respawn
 - [ ] [B] P3 Four ghosts with distinct chase behavior
 - [ ] [B] P3 Edible mode, flee, eat, respawn
 - [ ] [B] P4 pytest suite for config, scores, maze, scoring
@@ -44,7 +41,7 @@ Cards with no blockers left. Pick from the top.
 
 ### In progress
 
-- [ ] [B] P1 Player grid movement and wall collision
+- [ ] [B] P2 Pacgums, super-pacgums, score, lives, respawn
 - [ ] [Both] P0 Install pygame, verify window (started YYYY-MM-DD)
 - [ ] [Both] P0 Read the assigned maze package, agree interfaces
       (started YYYY-MM-DD)
@@ -59,4 +56,7 @@ A card enters Review only when it passes lint and the manual check.
 
 Move finished cards here with the finish date. Do not delete them.
 
+- [x] [B] P1 Player grid movement and wall collision
+- [x] [A] P2 Pause menu (resume, main menu)
+- [x] [A] P2 Level timer and timeout rule
 - [x] P0 Repository skeleton and docs (YYYY-MM-DD)
