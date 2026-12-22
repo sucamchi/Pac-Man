@@ -46,9 +46,10 @@ Example: see `config.json`.
 
 ## Controls
 
-- Space: start the game/pause/unpause
-- Arrow keys: change Pac-Man's facing direction.
-- Close the window to exit.
+- Space: start the game, pause or resume.
+- Arrow keys: move Pac-man around the maze.
+- ESC: Return to the main menu.
+
 
 ## Highscore
 
@@ -85,7 +86,9 @@ the first level; progression is not implemented yet.
 
 `pac-man.py` loads the configuration and starts the application. `src/game.py`
 holds game state and creates the current maze; `src/visuals.py` handles the visuals,
-rendering, and Pygame window lifecycle. `src/highscore.py` loads saved scores.
+rendering, and Pygame window lifecycle. `src/entities.py` holds entity and
+movement data. `src/maze.py` adapts the maze package. `src/config.py` validates
+configuration, and `src/highscore.py` loads and saves scores.
 
 ## Project Management
 

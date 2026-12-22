@@ -1,46 +1,70 @@
-# Packaging for Linux with PyInstaller
+# Preparing and uploading the game to itch.io
 
-From the project directory, run:
+These steps create a Linux build and upload it to itch.io. Build on a Linux
+computer.
+
+## 1. Create the PyInstaller build
+
+Run:
 
 ```bash
-cd /home/susana/Pac-Man
-
 uv run --with pyinstaller pyinstaller \
   --onedir \
   --name pac-man \
   --add-data "assets:assets" \
   pac-man.py
+```
 
+This creates `dist/pac-man/`.
+
+Copy the configuration file into that folder:
+
+```bash
 cp config.json dist/pac-man/config.json
 ```
 
-`--onedir` creates a folder containing the executable and its dependencies.
-`--add-data` includes the sprites.
+## 2. Test the build
 
-## Test the build
+Open a terminal inside `dist/pac-man` and run:
 
 ```bash
-cd dist/pac-man
 ./pac-man config.json
 ```
 
-The config argument is necessary because [pac-man.py](../pac-man.py) currently
-requires it. Players do not need Python installed.
+Check that the window opens, the sprites appear, the menu works, and Pac-Man
+can move. Players do not need Python or PyInstaller installed.
 
-## Create a ZIP to share
+## 3. Create the ZIP file
 
-From inside the `dist/pac-man` folder:
+From the project directory, run:
 
 ```bash
-cd ..
+cd dist
 zip -r pac-man-linux.zip pac-man
 ```
 
-Recipients can extract it, open a terminal in the extracted folder, and run
-`./pac-man config.json`.
+The uploaded file will be `dist/pac-man-linux.zip`.
 
-Build and test on Linux; compatibility can vary by distribution and CPU
-architecture. This particular build command has not yet been tested. Score
-saving is not implemented yet.
+## 4. Upload to itch.io
 
-See the [PyInstaller documentation](https://pyinstaller.org/en/stable/usage.html).
+1. Sign in to [itch.io](https://itch.io/) and open your dashboard.
+2. Choose **Create new project**.
+3. Enter a title and description for Pac-Man.
+4. Set **Kind of project** to **Downloadable**.
+5. Add an icon and screenshots if available.
+6. Under **Uploads**, choose **Upload files**.
+7. Upload `dist/pac-man-linux.zip`.
+8. Select **Linux** as the file type.
+9. Do not tick **This file will be played in the browser**.
+10. Save and publish the page.
+
+## 5. Download and test it
+
+1. Download the ZIP from the itch.io page.
+2. Extract it.
+3. Open a terminal in the extracted `pac-man` folder.
+4. Run:
+
+```bash
+./pac-man config.json
+```
