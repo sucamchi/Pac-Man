@@ -73,6 +73,12 @@ SPRITE_FILES: dict[str, dict[str, tuple[str, ...]]] = {
         "up": ("ghosts/yellow/up/sprite-6-5.png",
                "ghosts/yellow/up/sprite-6-6.png"),
     },
+    "scared": {
+        "right": (
+            "ghosts/scared/sprite-2-9.png",
+            "ghosts/scared/sprite-2-10.png",
+        ),
+    },
 }
 
 KEY_DIRECTION: dict[int, Direction] = {
@@ -125,7 +131,7 @@ def load_sprites(size: int,) -> dict[str, dict[str, list["pg.Surface"]]]:
             for filename in filenames:
                 path = ASSETS / filename
                 image = pg.image.load(str(path)).convert_alpha()
-                if name in ("red", "pink", "blue", "yellow"):
+                if name in ("red", "pink", "blue", "yellow", "scared"):
                     image.set_colorkey(BLACK)
                 sprites[name][direction].append(
                     pg.transform.scale(image, (size, size))
@@ -173,6 +179,7 @@ class Window:
             text: str, font: "pg.font.Font", color: tuple[int, int, int],
             y: int,
         ) -> None:
+            # center text horizontally
             image = font.render(text, True, color)
             canvas.blit(
                 image, image.get_rect(center=(canvas.get_width() // 2, y))
@@ -243,7 +250,7 @@ class Window:
         playing_ms = 0
         animation_ms = 0
         previous_time = pg.time.get_ticks()
-
+        # key press logic
         while True:
             now = pg.time.get_ticks()
             for event in pg.event.get():
@@ -265,7 +272,7 @@ class Window:
                         if event.key in (pg.K_SPACE, pg.K_RETURN):
                             game.return_to_menu()
                             return True
-
+            # timer logic
             if game.state == GameState.PLAYING:
                 playing_ms += now - previous_time
                 animation_ms += now - previous_time
@@ -291,7 +298,7 @@ class Window:
                         directions["pacman"] = SPRITE_DIRECTION[
                             player.direction
                         ]
-
+                # smooth movement for Pac-Man
                 progress = min(
                     1.0, (current_time - move_started) / PLAYER_MOVE_MS
                 )
@@ -307,7 +314,7 @@ class Window:
                 player_draw_x, player_draw_y = player.get_position()
 
             canvas.fill(BLACK)
-
+            # draw maze background
             for y, row in enumerate(maze.grid):
                 for x, walls in enumerate(row):
                     x0 = round(left + x * cell_size)
@@ -348,7 +355,7 @@ class Window:
                 center = (round(left + (draw_x + 0.5) * cell_size),
                           round(top + (draw_y + 0.5) * cell_size))
                 canvas.blit(image, image.get_rect(center=center))
-
+            # draw HUD elements and text
             canvas.blit(font.render(f"Level: {game.level + 1}", True, WHITE),
                         (24, 16))
             canvas.blit(font.render(f"Time: {time_left}s", True, WHITE),
@@ -411,6 +418,7 @@ class Window:
                         center=(400, 455)
                     ),
                 )
+            # update display
             pg.transform.smoothscale(canvas, (SIZE, SIZE), self.screen)
             pg.display.flip()
             clock.tick(FPS)
