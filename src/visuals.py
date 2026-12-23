@@ -234,6 +234,7 @@ class Window:
 
         positions = spawn_positions(maze)
         occupied = set(positions)
+        game.spawn_pacgums(maze, occupied)
         player = Player(*positions[0], lives=game.lives)
         directions = dict.fromkeys(
             ("pacman", "red", "pink", "blue", "yellow"), "right"
@@ -283,6 +284,7 @@ class Window:
                 elapsed = current_time - move_started
 
                 if elapsed >= PLAYER_MOVE_MS:
+                    game.increase_score(player.get_position())
                     previous_position = player.get_position()
 
                     if player.move(maze):
@@ -324,7 +326,7 @@ class Window:
                     if walls & WALL_W:
                         pg.draw.line(canvas, BLUE, (x0, y0), (x0, y1), wall)
 
-                    if walls != SOLID and (x, y) not in occupied:
+                    if (x, y) in game.pacgums:
                         center = (round(left + (x + 0.5) * cell_size),
                                   round(top + (y + 0.5) * cell_size))
                         pg.draw.circle(

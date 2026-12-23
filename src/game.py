@@ -3,7 +3,8 @@
 from enum import Enum
 
 from src.config import Config
-from src.maze import Maze
+from src.maze import Maze, SOLID
+from src.entities import Pacgum
 
 
 class GameState(str, Enum):
@@ -21,6 +22,7 @@ class Game:
     def __init__(self, config: Config) -> None:
         self.config = config
         self.score = 0
+        self.pacgums: dict[tuple[int, int], Pacgum] = {}
         self.lives = config.lives
         self.level = 0
         self.level_count = 10
@@ -42,6 +44,30 @@ class Game:
         """Resume the game if it is paused."""
         if self.state == GameState.PAUSED:
             self.state = GameState.PLAYING
+
+    def spawn_pacgums(self, maze: Maze, occupied: set[tuple[int, int]]
+                      ) -> None:
+        """Generate pacgums in available corridor cells."""
+        self.pacgums.clear()
+
+        for y, row in enumerate(maze.grid):
+            for x, walls in enumerate(row):
+                if walls != SOLID and (x, y) not in occupied:
+                    self.pacgums[(x, y)] = Pacgum(
+                        x,
+                        y,
+                        self.config.points_per_pacgum
+                    )
+
+    def increase_score(self, position: tuple[int, int]) -> bool:
+        """Increase the player score and update the devoured entity"""
+        pacgum = self.pacgums.pop(position, None)
+
+        if pacgum is None:
+            return False
+
+        self.score += pacgum.points
+        return True
 
     def toggle_pause(self) -> None:
         """Switch between playing and paused."""
