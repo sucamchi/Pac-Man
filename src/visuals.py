@@ -20,6 +20,7 @@ YELLOW = (255, 255, 0)
 WHITE = (255, 255, 255)
 BLUE = (40, 40, 255)
 ASSETS = Path(__file__).parent / "../assets"
+FONT = str(ASSETS / "fonts" / "PSTP.ttf")
 ANIMATION_MS = 200
 PLAYER_MOVE_MS = 150
 SPRITE_FILES: dict[str, dict[str, tuple[str, ...]]] = {
@@ -170,9 +171,9 @@ class Window:
     def show_menu(self, scores: list[Score]) -> bool:
         """Show scores and wait for Space to start"""
         clock = pg.time.Clock()
-        title_font = pg.font.Font(None, 110)
-        heading_font = pg.font.Font(None, 38)
-        text_font = pg.font.Font(None, 27)
+        title_font = pg.font.Font(FONT, 56)
+        heading_font = pg.font.Font(FONT, 24)
+        text_font = pg.font.Font(FONT, 14)
         canvas = pg.Surface((800, 800))
 
         def centered(
@@ -227,7 +228,7 @@ class Window:
     def run(self, maze: Maze, game: Game) -> bool:
         """Draw the board and handle gameplay until the player leaves it."""
         clock = pg.time.Clock()
-        font = pg.font.Font(None, 32)
+        font = pg.font.Font(FONT, 20)
         canvas = pg.Surface((800, 800))
         rows = len(maze.grid)
         columns = len(maze.grid[0])
@@ -381,7 +382,7 @@ class Window:
                 panel = pg.Rect(170, 300, 460, 220)
                 pg.draw.rect(canvas, (12, 14, 35), panel, border_radius=12)
                 pg.draw.rect(canvas, BLUE, panel, width=3, border_radius=12)
-                title = pg.font.Font(None, 72).render(
+                title = pg.font.Font(FONT, 40).render(
                     "PAUSED", True, (255, 232, 0)
                 )
                 canvas.blit(title, title.get_rect(center=(400, 360)))
@@ -402,7 +403,7 @@ class Window:
                 pg.draw.rect(canvas, (12, 14, 35), panel, border_radius=12)
                 pg.draw.rect(canvas, (230, 35, 55), panel,
                              width=3, border_radius=12)
-                title = pg.font.Font(None, 72).render(
+                title = pg.font.Font(FONT, 40).render(
                     "GAME OVER", True, (255, 232, 0)
                 )
                 canvas.blit(title, title.get_rect(center=(400, 350)))

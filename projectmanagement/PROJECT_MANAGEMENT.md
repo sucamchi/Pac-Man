@@ -17,31 +17,19 @@ Format: `[owner] [phase] description (started YYYY-MM-DD)`.
 
 - [ ] [A] P2 Ghost sprite art and edible flashing
 - [ ] [A] P2 Victory screen and name entry after game end
-- [ ] [A] P5 PyInstaller spec and Linux build
-- [ ] [A] P5 itch.io unlisted build
-- [ ] [B] P2 Level timer and timeout rule
 - [ ] [B] P2 Pacgums, super-pacgums, score, lives, respawn
 - [ ] [B] P3 Four ghosts with distinct chase behavior
 - [ ] [B] P3 Edible mode, flee, eat, respawn
 - [ ] [B] P4 pytest suite for config, scores, maze, scoring
 - [ ] [B] P4 Cheat mode (5 toggles, visible indicator)
-- [ ] [B] P5 Acceptance test log and demo script
-- [ ] [B] P1 Maze adapter around the assigned package
+- [ ] [A] P5 Prepare the Linux packaging and itch.io build
 - [ ] [Both] P5 Clean clone install test
 - [ ] [Both] P6 Recode practice and cross walkthrough
 
-### Ready
-
-Cards with no blockers left. Pick from the top.
+### In progress
 
 - [ ] [A] P2 Add name entry after game over and save the resulting score
 - [ ] [A] P2 Instructions screen and keyboard navigation
-- [ ] [A] P3 Improve menu navigation and add a dedicated highscores scene
-- [ ] [A] P5 Prepare the Linux packaging and itch.io build
-- [ ] [Both] P5 Clean clone install test
-
-### In progress
-
 
 ### Done
 
@@ -59,10 +47,11 @@ Move finished cards here with the finish date. Do not delete them.
 - [x] [A] P1 15 by 15 maze adapter and wall bitmask representation (2026-12-15)
 - [x] [A] P2 Game state enum, pause, resume, life, and game-over helpers (2026-12-18)
 - [x] [B] P1 Player grid movement and wall collision (2026-12-17)
+- [x] [A] P1 Import UI fonts (2026-12-25)
 
-## Implemented status
+## Implemented
 
-### Student A
+### Student A (scamlett)
 
 - Config loading and validation
 - Pygame application window and 60 FPS game loop
@@ -74,7 +63,7 @@ Move finished cards here with the finish date. Do not delete them.
 - Game state enum and menu, pause, resume, life, and game-over helpers
 - Documentation and config/menu tests.
 
-### Student B
+### Student B (lupalomi)
 
 - Player entity movement and wall-collision rules
 - Maze wall-collision checks and opposite-wall handling
