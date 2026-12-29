@@ -6,7 +6,7 @@ from pathlib import Path
 from src.game import Game, GameState
 from src.maze import Maze, SOLID, WALL_N, WALL_E, WALL_S, WALL_W
 from src.highscore import Highscores, Score
-from src.entities import Player, Direction
+from src.entities import Player, Blinky, Direction
 
 os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
 
@@ -21,7 +21,8 @@ WHITE = (255, 255, 255)
 BLUE = (40, 40, 255)
 ASSETS = Path(__file__).parent / "../assets"
 ANIMATION_MS = 200
-PLAYER_MOVE_MS = 150
+PLAYER_MOVE_MS = 230
+GHOST_MOVE_MS = 260
 SPRITE_FILES: dict[str, dict[str, tuple[str, ...]]] = {
     "pacman": {
         "down": ("pacman/down/1.png", "pacman/down/2.png",
@@ -236,14 +237,20 @@ class Window:
         occupied = set(positions)
         game.spawn_pacgums(maze, occupied)
         player = Player(*positions[0], lives=game.lives)
+        blinky = Blinky(*positions[1])
         directions = dict.fromkeys(
             ("pacman", "red", "pink", "blue", "yellow"), "right"
         )
         player_previous_position = player.get_position()
-        move_started = pg.time.get_ticks() - PLAYER_MOVE_MS
+        blinky_previous_position = blinky.get_position()
+        move_started = -PLAYER_MOVE_MS
+        blinky_move_started = -GHOST_MOVE_MS
         playing_ms = 0
         animation_ms = 0
         previous_time = pg.time.get_ticks()
+
+        blinky_draw_x: float = float(blinky.x)
+        blinky_draw_y: float = float(blinky.y)
 
         while True:
             now = pg.time.get_ticks()
@@ -271,6 +278,7 @@ class Window:
                 playing_ms += now - previous_time
                 animation_ms += now - previous_time
             previous_time = now
+            current_time = playing_ms
 
             time_left = max(
                 0,
@@ -294,17 +302,43 @@ class Window:
                             player.direction
                         ]
 
+                if current_time - blinky_move_started >= GHOST_MOVE_MS:
+                    previous_position = blinky.get_position()
+
+                    blinky.select_goal(player.get_position())
+
+                    if blinky.select_movement(maze):
+                        blinky_previous_position = previous_position
+                        blinky_move_started = current_time
+                        directions["red"] = SPRITE_DIRECTION[blinky.direction]
+
                 progress = min(
                     1.0, (current_time - move_started) / PLAYER_MOVE_MS
                 )
+                blinky_progress = min(
+                    1.0,
+                    (current_time - blinky_move_started) / GHOST_MOVE_MS
+                )
+
                 previous_x, previous_y = player_previous_position
                 target_x, target_y = player.get_position()
+
                 player_draw_x = previous_x + (
                     target_x - previous_x
                 ) * progress
                 player_draw_y = previous_y + (
                     target_y - previous_y
                 ) * progress
+
+                previous_x, previous_y = blinky_previous_position
+                target_x, target_y = blinky.get_position()
+
+                blinky_draw_x = previous_x + (
+                    target_x - previous_x
+                ) * blinky_progress
+                blinky_draw_y = previous_y + (
+                    target_y - previous_y
+                ) * blinky_progress
             else:
                 player_draw_x, player_draw_y = player.get_position()
 
@@ -346,6 +380,9 @@ class Window:
                 if name == "pacman":
                     draw_x = player_draw_x
                     draw_y = player_draw_y
+                elif name == "red":
+                    draw_x = blinky_draw_x
+                    draw_y = blinky_draw_y
 
                 center = (round(left + (draw_x + 0.5) * cell_size),
                           round(top + (draw_y + 0.5) * cell_size))
