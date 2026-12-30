@@ -237,7 +237,9 @@ class Window:
         occupied = set(positions)
         game.spawn_pacgums(maze, occupied)
         player = Player(*positions[0], lives=game.lives)
+
         blinky = Blinky(*positions[1])
+
         directions = dict.fromkeys(
             ("pacman", "red", "pink", "blue", "yellow"), "right"
         )
@@ -305,7 +307,11 @@ class Window:
                 if current_time - blinky_move_started >= GHOST_MOVE_MS:
                     previous_position = blinky.get_position()
 
-                    blinky.select_goal(player.get_position())
+                    blinky.update_phase(current_time, positions[1])
+                    blinky.select_goal({
+                        "Chase": player.get_position(),
+                        "Scatter": positions[1]
+                    })
 
                     if blinky.select_movement(maze):
                         blinky_previous_position = previous_position

@@ -4,6 +4,7 @@ from .maze import Maze, WALL_N, WALL_E, WALL_S, WALL_W
 from abc import ABC, abstractmethod
 from typing import Any
 from collections import deque
+from random import choice
 
 
 class Direction(Enum):
@@ -124,7 +125,8 @@ class Ghost(MobileEntity, ABC):
 
     def __init__(self, x: int, y: int) -> None:
         super().__init__(x, y)
-        self.mode = 0
+        self.phase: str = "Scatter"
+        self.phase_started: int = 0
         self.goal: tuple[int, int] | None = None
 
     @abstractmethod
@@ -132,8 +134,62 @@ class Ghost(MobileEntity, ABC):
         """Selects the main objective to follow"""
         pass
 
+    def change_phase(self, data: str) -> None:
+        """Changes the ghost phase"""
+        if data not in ["Chase", "Scatter", "Fearful"]:
+            return
+
+        self.phase = data
+
+    def update_phase(self, current_time: int, scatter_goal: tuple[int, int]
+                     ) -> None:
+        """Update the ghost phase based on time and position."""
+        elapsed = current_time - self.phase_started
+
+        if self.phase == "Scatter":
+            if elapsed >= 7000 or self.get_position() == scatter_goal:
+                self.change_phase("Chase")
+                self.phase_started = current_time
+        elif self.phase == "Chase":
+            if elapsed >= 20000:
+                self.change_phase("Scatter")
+                self.phase_started = current_time
+
+    def fearful_movement(self, maze: Maze) -> bool:
+        """Select and execute a random valid movement."""
+        current = self.get_position()
+
+        dx, dy = self.direction.value
+        opposite = Direction((-dx, -dy))
+
+        available: list[Direction] = []
+
+        for direction, wall in DIRECTION_WALL.items():
+            if direction is Direction.NONE:
+                continue
+
+            dx, dy = direction.value
+            destination = (current[0] + dx, current[1] + dy)
+
+            if maze.can_move(current, destination, wall):
+                available.append(direction)
+
+        if not available:
+            return False
+
+        if len(available) > 1 and opposite in available:
+            available.remove(opposite)
+
+        self.set_direction(choice(available))
+
+        return self.move(maze)
+
     def select_movement(self, maze: Maze) -> bool:
         """Find the shortest path and select the first movement."""
+
+        if self.phase == "Fearful":
+            return self.fearful_movement(maze)
+
         start = self.get_position()
         goal = self.goal
 
@@ -207,5 +263,8 @@ class Blinky(Ghost):
         super().__init__(x, y)
         self.direction = Direction.WEST
 
-    def select_goal(self, data: tuple[int, int]) -> None:
-        self.goal = data
+    def select_goal(self, data: dict[str, tuple[int, int]]) -> None:
+        if self.phase == "Chase":
+            self.goal = data["Chase"]
+        elif self.phase == "Scatter":
+            self.goal = data["Scatter"]
