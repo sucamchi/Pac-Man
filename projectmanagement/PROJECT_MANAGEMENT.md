@@ -17,7 +17,6 @@ Format: `[owner] [phase] description (started YYYY-MM-DD)`.
 
 - [ ] [A] P2 Ghost sprite art and edible flashing
 - [ ] [A] P2 Victory screen and name entry after game end
-- [ ] [B] P2 Pacgums, super-pacgums, score, lives, respawn
 - [ ] [B] P3 Four ghosts with distinct chase behavior
 - [ ] [B] P3 Edible mode, flee, eat, respawn
 - [ ] [B] P4 pytest suite for config, scores, maze, scoring
@@ -30,6 +29,7 @@ Format: `[owner] [phase] description (started YYYY-MM-DD)`.
 
 - [ ] [A] P2 Add name entry after game over and save the resulting score
 - [ ] [A] P2 Instructions screen and keyboard navigation
+- [ ] [B] P2 Pacgums, super-pacgums, score, lives, respawn
 
 ### Done
 
@@ -41,6 +41,7 @@ Move finished cards here with the finish date. Do not delete them.
 - [x] [A] P2 Highscore storage, sorting, validation, and menu display (2026-12-18)
 - [x] [A] P2 HUD with level, time, lives, and score (2026-12-13)
 - [x] [A] P2 Pause menu with resume and return to menu (2026-12-18)
+- [x] [A] P2 Level timer and timeout rule
 - [x] [A] P2 Game-over screen and return-to-menu flow (2026-12-18)
 - [x] [A] P2 Directional Pac-Man and ghost sprite rendering (2026-12-09)
 - [x] [A] P2 Config and menu test coverage (2026-12-18)

@@ -7,6 +7,7 @@ import pygame as pg
 import pytest
 
 from src.config import Config
+from src.entities import Blinky
 from src.game import Game
 from src.highscore import Highscores, Score
 from src.visuals import SIZE, Window
@@ -100,6 +101,28 @@ def test_escape_does_not_close_menu(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(pg.event, "get", lambda: next(events))
     try:
         assert Window().show_menu([]) is True
+    finally:
+        pg.quit()
+
+
+def test_board_updates_ghosts(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
+    monkeypatch.setenv("SDL_AUDIODRIVER", "dummy")
+    events = iter([[], [pg.event.Event(pg.QUIT)]])
+    monkeypatch.setattr(pg.event, "get", lambda: next(events))
+    updated: list[Blinky] = []
+
+    def select_movement(ghost: Blinky, maze: object) -> bool:
+        updated.append(ghost)
+        return False
+
+    monkeypatch.setattr(Blinky, "select_movement", select_movement)
+    game = Game(Config())
+    game.start()
+    try:
+        assert Window().run(game.create_maze(), game) is False
+        assert len(updated) == 4
+        assert len(set(updated)) == 4
     finally:
         pg.quit()
 
