@@ -6,7 +6,7 @@ from pathlib import Path
 from src.game import Game, GameState
 from src.maze import Maze, SOLID, WALL_N, WALL_E, WALL_S, WALL_W
 from src.highscore import Highscores, Score
-from src.entities import Player, Blinky, Direction
+from src.entities import Player, Blinky, Direction, SuperPacgum
 
 os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
 
@@ -23,6 +23,7 @@ ASSETS = Path(__file__).parent / "../assets"
 ANIMATION_MS = 200
 PLAYER_MOVE_MS = 230
 GHOST_MOVE_MS = 260
+
 SPRITE_FILES: dict[str, dict[str, tuple[str, ...]]] = {
     "pacman": {
         "down": ("pacman/down/1.png", "pacman/down/2.png",
@@ -185,7 +186,6 @@ class Window:
                     return False
                 if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
                     return True
-
             canvas.fill(BLACK)
             banner = pg.Rect(110, 75, 580, 120)
             pg.draw.rect(canvas, (230, 35, 55), banner, border_radius=18)
@@ -196,7 +196,6 @@ class Window:
             centered(TITLE.upper(), title_font, BLACK, 140)
             centered(TITLE.upper(), title_font, (255, 232, 0), 135)
             centered("PRESS SPACE TO START", heading_font, WHITE, 290)
-
             panel = pg.Rect(165, 350, 470, 370)
             pg.draw.rect(canvas, (12, 14, 35), panel, border_radius=12)
             pg.draw.rect(canvas, BLUE, panel, width=3, border_radius=12)
@@ -232,27 +231,43 @@ class Window:
         wall = max(1, round(cell_size * 0.1))
         sprites = load_sprites(max(1, round(cell_size * 0.75)))
         lives = pg.transform.scale(sprites["pacman"]["right"][0], (32, 32))
-
         positions = spawn_positions(maze)
         occupied = set(positions)
         game.spawn_pacgums(maze, occupied)
+        game.spawn_super_pacgums(positions[1:])
         player = Player(*positions[0], lives=game.lives)
 
-        blinky = Blinky(*positions[1])
+        ghosts: dict[str, Blinky] = {
+            "red": Blinky(*positions[1]),
+            "pink": Blinky(*positions[2]),
+            "blue": Blinky(*positions[3]),
+            "yellow": Blinky(*positions[4]),
+        }
 
-        directions = dict.fromkeys(
+        ghost_scatter_goals = {
+            name: ghost.get_position()
+            for name, ghost in ghosts.items()
+        }
+        ghost_previous_positions = {
+            name: ghost.get_position()
+            for name, ghost in ghosts.items()
+        }
+        ghost_move_started = {
+            name: -GHOST_MOVE_MS
+            for name in ghosts
+        }
+
+        directions: dict[str, str] = dict.fromkeys(
             ("pacman", "red", "pink", "blue", "yellow"), "right"
         )
+        for name, ghost in ghosts.items():
+            directions[name] = SPRITE_DIRECTION[ghost.direction]
+
         player_previous_position = player.get_position()
-        blinky_previous_position = blinky.get_position()
         move_started = -PLAYER_MOVE_MS
-        blinky_move_started = -GHOST_MOVE_MS
         playing_ms = 0
         animation_ms = 0
         previous_time = pg.time.get_ticks()
-
-        blinky_draw_x: float = float(blinky.x)
-        blinky_draw_y: float = float(blinky.y)
 
         while True:
             now = pg.time.get_ticks()
@@ -275,22 +290,18 @@ class Window:
                         if event.key in (pg.K_SPACE, pg.K_RETURN):
                             game.return_to_menu()
                             return True
-
             if game.state == GameState.PLAYING:
                 playing_ms += now - previous_time
                 animation_ms += now - previous_time
             previous_time = now
             current_time = playing_ms
-
             time_left = max(
                 0,
                 game.config.time - playing_ms // 1000,
             )
             if time_left == 0:
                 game.game_over()
-
             if game.state == GameState.PLAYING:
-                current_time = pg.time.get_ticks()
                 elapsed = current_time - move_started
 
                 if elapsed >= PLAYER_MOVE_MS:
@@ -304,59 +315,46 @@ class Window:
                             player.direction
                         ]
 
-                if current_time - blinky_move_started >= GHOST_MOVE_MS:
-                    previous_position = blinky.get_position()
+                for name, ghost in ghosts.items():
+                    ghost_elapsed = current_time - ghost_move_started[name]
+                    if ghost_elapsed >= GHOST_MOVE_MS:
+                        previous_position = ghost.get_position()
 
-                    blinky.update_phase(current_time, positions[1])
-                    blinky.select_goal({
-                        "Chase": player.get_position(),
-                        "Scatter": positions[1]
-                    })
+                        ghost.update_phase(
+                            current_time, ghost_scatter_goals[name]
+                        )
+                        ghost.select_goal({
+                            "Chase": player.get_position(),
+                            "Scatter": ghost_scatter_goals[name]
+                        })
 
-                    if blinky.select_movement(maze):
-                        blinky_previous_position = previous_position
-                        blinky_move_started = current_time
-                        directions["red"] = SPRITE_DIRECTION[blinky.direction]
+                        if ghost.select_movement(maze):
+                            ghost_previous_positions[name] = previous_position
+                            ghost_move_started[name] = current_time
+                            directions[name] = SPRITE_DIRECTION[
+                                ghost.direction
+                            ]
 
-                progress = min(
-                    1.0, (current_time - move_started) / PLAYER_MOVE_MS
-                )
-                blinky_progress = min(
-                    1.0,
-                    (current_time - blinky_move_started) / GHOST_MOVE_MS
-                )
+            progress = min(
+                1.0, (current_time - move_started) / PLAYER_MOVE_MS
+            )
+            previous_x, previous_y = player_previous_position
+            target_x, target_y = player.get_position()
 
-                previous_x, previous_y = player_previous_position
-                target_x, target_y = player.get_position()
-
-                player_draw_x = previous_x + (
-                    target_x - previous_x
-                ) * progress
-                player_draw_y = previous_y + (
-                    target_y - previous_y
-                ) * progress
-
-                previous_x, previous_y = blinky_previous_position
-                target_x, target_y = blinky.get_position()
-
-                blinky_draw_x = previous_x + (
-                    target_x - previous_x
-                ) * blinky_progress
-                blinky_draw_y = previous_y + (
-                    target_y - previous_y
-                ) * blinky_progress
-            else:
-                player_draw_x, player_draw_y = player.get_position()
+            player_draw_x = previous_x + (
+                target_x - previous_x
+            ) * progress
+            player_draw_y = previous_y + (
+                target_y - previous_y
+            ) * progress
 
             canvas.fill(BLACK)
-
             for y, row in enumerate(maze.grid):
                 for x, walls in enumerate(row):
                     x0 = round(left + x * cell_size)
                     x1 = round(left + (x + 1) * cell_size)
                     y0 = round(top + y * cell_size)
                     y1 = round(top + (y + 1) * cell_size)
-
                     if walls & WALL_N:
                         pg.draw.line(canvas, BLUE, (x0, y0), (x1, y0), wall)
                     if walls & WALL_E:
@@ -365,15 +363,19 @@ class Window:
                         pg.draw.line(canvas, BLUE, (x0, y1), (x1, y1), wall)
                     if walls & WALL_W:
                         pg.draw.line(canvas, BLUE, (x0, y0), (x0, y1), wall)
-
                     if (x, y) in game.pacgums:
-                        center = (round(left + (x + 0.5) * cell_size),
-                                  round(top + (y + 0.5) * cell_size))
+                        pacgum = game.pacgums[(x, y)]
+                        center = (
+                            round(left + (x + 0.5) * cell_size),
+                            round(top + (y + 0.5) * cell_size)
+                        )
+                        radius = 0.07
+                        if isinstance(pacgum, SuperPacgum):
+                            radius = 0.15
                         pg.draw.circle(
                             canvas, WHITE, center,
-                            max(1, round(cell_size * 0.07)),
+                            max(1, round(cell_size * radius)),
                         )
-
             frame = animation_ms // ANIMATION_MS
             for name, (x, y) in zip(
                 ("pacman", "red", "pink", "blue", "yellow"), positions
@@ -382,18 +384,26 @@ class Window:
                 image = frames[frame % len(frames)]
                 draw_x = float(x)
                 draw_y = float(y)
-
                 if name == "pacman":
                     draw_x = player_draw_x
                     draw_y = player_draw_y
-                elif name == "red":
-                    draw_x = blinky_draw_x
-                    draw_y = blinky_draw_y
-
+                elif name in ghosts:
+                    ghost_progress = min(
+                        1.0,
+                        (current_time - ghost_move_started[name])
+                        / GHOST_MOVE_MS
+                    )
+                    previous_x, previous_y = ghost_previous_positions[name]
+                    target_x, target_y = ghosts[name].get_position()
+                    draw_x = previous_x + (
+                        target_x - previous_x
+                    ) * ghost_progress
+                    draw_y = previous_y + (
+                        target_y - previous_y
+                    ) * ghost_progress
                 center = (round(left + (draw_x + 0.5) * cell_size),
                           round(top + (draw_y + 0.5) * cell_size))
                 canvas.blit(image, image.get_rect(center=center))
-
             canvas.blit(font.render(f"Level: {game.level + 1}", True, WHITE),
                         (24, 16))
             canvas.blit(font.render(f"Time: {time_left}s", True, WHITE),
@@ -401,7 +411,6 @@ class Window:
             lives_text = font.render(f"\u00d7 {game.lives}", True, WHITE)
             lives_width = lives.get_width() + 8 + lives_text.get_width()
             lives_left = (canvas.get_width() - lives_width) // 2
-
             canvas.blit(
                 lives, lives.get_rect(midleft=(lives_left, 40))
             )
@@ -409,7 +418,6 @@ class Window:
                 lives_text,
                 lives_text.get_rect(midleft=(lives_left + 40, 40)),
             )
-
             score_text = font.render(f"Score: {game.score}", True, WHITE)
             canvas.blit(
                 score_text,

@@ -4,7 +4,7 @@ from enum import Enum
 
 from src.config import Config
 from src.maze import Maze, SOLID
-from src.entities import Pacgum
+from src.entities import Pacgum, SuperPacgum
 
 
 class GameState(str, Enum):
@@ -22,7 +22,7 @@ class Game:
     def __init__(self, config: Config) -> None:
         self.config = config
         self.score = 0
-        self.pacgums: dict[tuple[int, int], Pacgum] = {}
+        self.pacgums: dict[tuple[int, int], Pacgum | SuperPacgum] = {}
         self.lives = config.lives
         self.level = 0
         self.level_count = 10
@@ -58,6 +58,13 @@ class Game:
                         y,
                         self.config.points_per_pacgum
                     )
+
+    def spawn_super_pacgums(self, positions: list[tuple[int, int]]) -> None:
+        """Place super pacgums in the maze corners."""
+        for x, y in positions:
+            self.pacgums[(x, y)] = SuperPacgum(
+                x, y, self.config.points_per_super_pacgum
+            )
 
     def increase_score(self, position: tuple[int, int]) -> bool:
         """Increase the player score and update the devoured entity"""
