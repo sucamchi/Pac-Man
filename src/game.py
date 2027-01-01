@@ -14,6 +14,7 @@ class GameState(str, Enum):
     PLAYING = "PLAYING"
     PAUSED = "PAUSED"
     GAME_OVER = "GAME_OVER"
+    VICTORY = "VICTORY"
 
 
 class Game:
@@ -90,6 +91,13 @@ class Game:
     def game_over(self) -> None:
         """End the game."""
         self.state = GameState.GAME_OVER
+
+    def complete_level(self) -> None:
+        """Advance to the next level, or win after the final level."""
+        if self.level + 1 == self.level_count:
+            self.state = GameState.VICTORY
+        else:
+            self.level += 1
 
     def lose_life(self) -> None:
         """Remove one life and end the game when none remain."""

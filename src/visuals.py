@@ -142,6 +142,15 @@ def load_sprites(size: int,) -> dict[str, dict[str, list["pg.Surface"]]]:
     return sprites
 
 
+def text(
+    canvas: "pg.Surface", text: str, font: "pg.font.Font",
+    color: tuple[int, int, int], y: int,
+) -> None:
+    """Render text centered horizontally at 'y' height."""
+    image = font.render(text, True, color)
+    canvas.blit(image, image.get_rect(center=(canvas.get_width() // 2, y)))
+
+
 class Window:
     """Pygame window."""
 
@@ -164,11 +173,64 @@ class Window:
                 if not self.show_menu(highscores.entries):
                     return
                 game.start()
-                result = self.run(game.create_maze(), game)
-                if result is not True:
-                    return
+                while game.state == GameState.PLAYING:
+                    result = self.run(game.create_maze(), game)
+                    if result is not True:
+                        return
+                if game.state in (GameState.GAME_OVER, GameState.VICTORY):
+                    if not self.enter_name(highscores, game.score):
+                        return
         finally:
             pg.quit()
+
+    def enter_name(self, highscores: Highscores, score: int) -> bool:
+        """Enter name for highscore, or skip with Escape."""
+        clock = pg.time.Clock()
+        font = pg.font.Font(FONT, 20)
+        canvas = pg.Surface((800, 800))
+        name = ""
+        error = ""
+        pg.key.start_text_input()
+        try:
+            while True:
+                for event in pg.event.get():
+                    if event.type == pg.QUIT:
+                        return False
+                    if event.type == pg.TEXTINPUT:
+                        for char in event.text:
+                            if (
+                                len(name) < 10
+                                and (char.isalnum() or char == " ")
+                            ):
+                                name += char
+                                error = ""
+                    elif event.type == pg.KEYDOWN:
+                        if event.key == pg.K_ESCAPE:
+                            return True
+                        if event.key == pg.K_BACKSPACE:
+                            name = name[:-1]
+                            error = ""
+                        elif event.key in (pg.K_RETURN, pg.K_KP_ENTER):
+                            if not name.strip():
+                                error = "ENTER A NAME"
+                                continue
+                            highscores.add(name.strip(), score)
+                            highscores.save()
+                            return True
+
+                canvas.fill(BLACK)
+                text(canvas, f"Final score: {score}", font, WHITE, 290)
+                text(canvas, "ENTER YOUR NAME:", font, YELLOW, 350)
+                text(canvas, name + "_", font, WHITE, 410)
+                text(canvas, "ENTER: SAVE", font, WHITE, 470)
+                text(canvas, "ESC: SKIP", font, WHITE, 510)
+                if error:
+                    text(canvas, error, font, (230, 35, 55), 550)
+                pg.transform.smoothscale(canvas, (SIZE, SIZE), self.screen)
+                pg.display.flip()
+                clock.tick(FPS)
+        finally:
+            pg.key.stop_text_input()
 
     def show_menu(self, scores: list[Score]) -> bool:
         """Show scores and wait for Space to start"""
@@ -177,16 +239,6 @@ class Window:
         heading_font = pg.font.Font(FONT, 24)
         text_font = pg.font.Font(FONT, 14)
         canvas = pg.Surface((800, 800))
-
-        def centered(
-            text: str, font: "pg.font.Font", color: tuple[int, int, int],
-            y: int,
-        ) -> None:
-            # center text horizontally
-            image = font.render(text, True, color)
-            canvas.blit(
-                image, image.get_rect(center=(canvas.get_width() // 2, y))
-            )
 
         while True:
             for event in pg.event.get():
@@ -201,17 +253,17 @@ class Window:
                          border_radius=13)
             pg.draw.rect(canvas, BLACK, banner.inflate(-24, -24),
                          width=4, border_radius=8)
-            centered(TITLE.upper(), title_font, BLACK, 140)
-            centered(TITLE.upper(), title_font, (255, 232, 0), 135)
-            centered("PRESS SPACE TO START", heading_font, WHITE, 290)
+            text(canvas, TITLE.upper(), title_font, BLACK, 140)
+            text(canvas, TITLE.upper(), title_font, (255, 232, 0), 135)
+            text(canvas, "PRESS SPACE TO START", heading_font, WHITE, 290)
             panel = pg.Rect(165, 350, 470, 370)
             pg.draw.rect(canvas, (12, 14, 35), panel, border_radius=12)
             pg.draw.rect(canvas, BLUE, panel, width=3, border_radius=12)
-            centered("HIGH SCORES", heading_font, (255, 232, 0), 386)
+            text(canvas, "HIGH SCORES", heading_font, (255, 232, 0), 386)
             pg.draw.line(canvas, BLUE, (195, 412), (605, 412), 2)
             if not scores:
-                centered("No scores yet - be the first!", text_font,
-                         WHITE, 475)
+                text(canvas, "No scores yet - be the first!",
+                     text_font, WHITE, 475)
             for index, entry in enumerate(scores[:10], start=1):
                 y = 425 + (index - 1) * 26
                 rank = text_font.render(f"{index:02}.", True, (255, 205, 0))
@@ -294,9 +346,10 @@ class Window:
                         elif event.key == pg.K_ESCAPE:
                             game.return_to_menu()
                             return True
-                    elif game.state == GameState.GAME_OVER:
+                    elif game.state in (
+                        GameState.GAME_OVER, GameState.VICTORY
+                    ):
                         if event.key in (pg.K_SPACE, pg.K_RETURN):
-                            game.return_to_menu()
                             return True
 
             if game.state == GameState.PLAYING:
@@ -308,13 +361,18 @@ class Window:
                 0,
                 game.config.time - playing_ms // 1000,
             )
-            if time_left == 0:
+            if game.state == GameState.PLAYING and time_left == 0:
                 game.game_over()
             if game.state == GameState.PLAYING:
                 elapsed = current_time - move_started
 
                 if elapsed >= PLAYER_MOVE_MS:
-                    game.increase_score(player.get_position())
+                    if (game.increase_score(player.get_position())
+                            and not game.pacgums):
+                        game.complete_level()
+                        if game.state == GameState.PLAYING:
+                            return True
+                        continue
                     previous_position = player.get_position()
 
                     if player.move(maze):
@@ -437,43 +495,23 @@ class Window:
                 panel = pg.Rect(170, 300, 460, 220)
                 pg.draw.rect(canvas, (12, 14, 35), panel, border_radius=12)
                 pg.draw.rect(canvas, BLUE, panel, width=3, border_radius=12)
-                title = pg.font.Font(FONT, 40).render(
-                    "PAUSED", True, (255, 232, 0)
-                )
-                canvas.blit(title, title.get_rect(center=(400, 360)))
-                canvas.blit(
-                    font.render("SPACE: RESUME", True, WHITE),
-                    font.render("SPACE: RESUME", True, WHITE).get_rect(
-                        center=(400, 420)
-                    ),
-                )
-                canvas.blit(
-                    font.render("ESC: MAIN MENU", True, WHITE),
-                    font.render("ESC: MAIN MENU", True, WHITE).get_rect(
-                        center=(400, 460)
-                    ),
-                )
-            elif game.state == GameState.GAME_OVER:
+                text(canvas, "PAUSED", pg.font.Font(FONT, 40),
+                     (255, 232, 0), 360)
+                text(canvas, "SPACE: RESUME", font, WHITE, 420)
+                text(canvas, "ESC: MAIN MENU", font, WHITE, 460)
+            elif game.state in (GameState.GAME_OVER, GameState.VICTORY):
                 panel = pg.Rect(170, 300, 460, 220)
                 pg.draw.rect(canvas, (12, 14, 35), panel, border_radius=12)
                 pg.draw.rect(canvas, (230, 35, 55), panel,
                              width=3, border_radius=12)
-                title = pg.font.Font(FONT, 40).render(
-                    "GAME OVER", True, (255, 232, 0)
+                message = (
+                    "VICTORY" if game.state == GameState.VICTORY
+                    else "GAME OVER"
                 )
-                canvas.blit(title, title.get_rect(center=(400, 350)))
-                canvas.blit(
-                    font.render(f"Final score: {game.score}", True, WHITE),
-                    font.render(
-                        f"Final score: {game.score}", True, WHITE
-                    ).get_rect(center=(400, 405)),
-                )
-                canvas.blit(
-                    font.render("SPACE: MAIN MENU", True, WHITE),
-                    font.render("SPACE: MAIN MENU", True, WHITE).get_rect(
-                        center=(400, 455)
-                    ),
-                )
+                text(canvas, message, pg.font.Font(FONT, 40),
+                     (255, 232, 0), 350)
+                text(canvas, f"Final score: {game.score}", font, WHITE, 405)
+                text(canvas, "Press SPACE", font, WHITE, 455)
             # update display
             pg.transform.smoothscale(canvas, (SIZE, SIZE), self.screen)
             pg.display.flip()

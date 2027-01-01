@@ -68,15 +68,9 @@ class Highscores:
         self.entries = self.entries[:10]
 
     def save(self) -> None:
-        """Write entries to disk"""
-        try:
-            data = [
-                {"name": entry.name, "score": entry.score}
-                for entry in self.entries
-            ]
-            Path(self.filename).write_text(
-                json.dumps(data), encoding="utf-8"
-            )
-        except (OSError, UnicodeError) as error:
-            print(f"highscores: cannot write {self.filename}: {error}",
-                  file=sys.stderr)
+        """Write entries to file."""
+        data = [
+            {"name": entry.name, "score": entry.score}
+            for entry in self.entries
+        ]
+        Path(self.filename).write_text(json.dumps(data), encoding="utf-8")
