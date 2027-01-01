@@ -46,16 +46,18 @@ Example: see `config.json`.
 
 ## Controls
 
-- Space: start the game, pause or resume.
+- Up/Down (menu): move selection
+- Space/Enter (menu): select option
+- Space: pause/resume game.
 - Arrow keys: move Pac-man around the maze.
 - ESC: Return to the main menu.
 
 
-## Highscore
+## Highscores
 
-The main menu displays the top 10 entries from `highscores.json` in the
+The highscores screen displays the top 10 entries from `highscores.json` in the
 current working directory.
-The file is a JSON list, for example:
+The file is a JSON list with two fields per entry: `name` and `score`.
 
 ```json
 [
@@ -76,19 +78,28 @@ Each cell stores its walls as a bitmask: north `1`, east `2`, south `4`, and
 west `8`. A cell with value `15` is treated as solid. The generator also finds
 the shortest path between its entry and exit.
 
-The game has a fixed count of 10 levels. The first uses the configured seed
-(default `42`); later levels use random seeds. The current game only displays
-the first level; progression is not implemented yet.
+The game has a fixed count of 10 levels. The first level uses a set seed
+and later levels use random seeds.
+
+Eating a super-pacgum makes ghosts turn blue and "frightened" and move
+randomly. Frightened mode lasts 5 seconds, and ghosts flash during the final moments.
+Eating another super-pacgum restarts the timer.
 
 ## Implementation
+
+We decided to use Pygame for the visuals and input handling instead of MLX for multiple reasons:
+- Easier handling of graphics and input.
+- More community support, resources and documentation.
+- Simpler and cleaner code structure.
+
+We were careful to make sure the code adhered to the subject and only used functions that had an equivalent in MLX. Therefore, there is no sound support.
 
 ## General Software Architecture
 
 `pac-man.py` loads the configuration and starts the application. `src/game.py`
 holds game state and creates the current maze; `src/visuals.py` handles the visuals,
 rendering, and Pygame window lifecycle. `src/entities.py` holds entity and
-movement data. `src/maze.py` adapts the maze package. `src/config.py` validates
-configuration, and `src/highscore.py` loads and saves scores.
+movement data. `src/maze.py` adapts the mazegenerator package. `src/config.py` validates configuration, and `src/highscore.py` loads and saves scores.
 
 ## Project Management
 
@@ -107,6 +118,7 @@ branches and peer-reviewed pull requests, as described in the
 
 - [42 Pac-Man subject](docs/en.subject.pdf).
 - [pygame documentation](https://www.pygame.org/docs/).
+- [The Pac-man Dossier](https://pacman.holenet.info/).
 
 ### AI Usage
 

@@ -19,11 +19,15 @@ BLACK = (0, 0, 0)
 YELLOW = (255, 255, 0)
 WHITE = (255, 255, 255)
 BLUE = (40, 40, 255)
+RED = (230, 35, 55)
+ORANGE = (255, 164, 0)
+GOLD = (255, 205, 0)
+DARK_BLUE = (12, 14, 35)
 ASSETS = Path(__file__).parent / "../assets"
 FONT = str(ASSETS / "fonts" / "PSTP.ttf")
-ANIMATION_MS = 200
+ANIMATION_MS = 150
 PLAYER_MOVE_MS = 230
-GHOST_MOVE_MS = 260
+GHOST_MOVE_MS = 300
 
 SPRITE_FILES: dict[str, dict[str, tuple[str, ...]]] = {
     "pacman": {
@@ -37,51 +41,57 @@ SPRITE_FILES: dict[str, dict[str, tuple[str, ...]]] = {
                "pacman/up/3.png", "pacman/up/2.png"),
     },
     "red": {
-        "down": ("ghosts/red/down/sprite-2-7.png",
-                 "ghosts/red/down/sprite-2-8.png"),
-        "left": ("ghosts/red/left/sprite-2-3.png",
-                 "ghosts/red/left/sprite-2-4.png"),
-        "right": ("ghosts/red/right/sprite-2-1.png",
-                  "ghosts/red/right/sprite-2-2.png"),
-        "up": ("ghosts/red/up/sprite-2-5.png",
-               "ghosts/red/up/sprite-2-6.png"),
+        "down": ("ghosts/red/down/down1.png",
+                 "ghosts/red/down/down2.png"),
+        "left": ("ghosts/red/left/left1.png",
+                 "ghosts/red/left/left2.png"),
+        "right": ("ghosts/red/right/right1.png",
+                  "ghosts/red/right/right2.png"),
+        "up": ("ghosts/red/up/up1.png",
+               "ghosts/red/up/up2.png"),
     },
     "pink": {
-        "down": ("ghosts/pink/down/sprite-3-7.png",
-                 "ghosts/pink/down/sprite-3-8.png"),
-        "left": ("ghosts/pink/left/sprite-3-3.png",
-                 "ghosts/pink/left/sprite-3-4.png"),
-        "right": ("ghosts/pink/right/sprite-3-1.png",
-                  "ghosts/pink/right/sprite-3-2.png"),
-        "up": ("ghosts/pink/up/sprite-3-5.png",
-               "ghosts/pink/up/sprite-3-6.png"),
+        "down": ("ghosts/pink/down/down1.png",
+                 "ghosts/pink/down/down2.png"),
+        "left": ("ghosts/pink/left/left1.png",
+                 "ghosts/pink/left/left2.png"),
+        "right": ("ghosts/pink/right/right1.png",
+                  "ghosts/pink/right/right2.png"),
+        "up": ("ghosts/pink/up/up1.png",
+               "ghosts/pink/up/up2.png"),
     },
     "blue": {
-        "down": ("ghosts/blue/down/sprite-4-9.png",
-                 "ghosts/blue/down/sprite-4-10.png"),
-        "left": ("ghosts/blue/left/sprite-4-5.png",
-                 "ghosts/blue/left/sprite-4-6.png"),
-        "right": ("ghosts/blue/right/sprite-4-3.png",
-                  "ghosts/blue/right/sprite-4-4.png"),
-        "up": ("ghosts/blue/up/sprite-4-7.png",
-               "ghosts/blue/up/sprite-4-8.png"),
+        "down": ("ghosts/blue/down/down1.png",
+                 "ghosts/blue/down/down2.png"),
+        "left": ("ghosts/blue/left/left1.png",
+                 "ghosts/blue/left/left2.png"),
+        "right": ("ghosts/blue/right/right1.png",
+                  "ghosts/blue/right/right2.png"),
+        "up": ("ghosts/blue/up/up1.png",
+               "ghosts/blue/up/up2.png"),
     },
     "yellow": {
-        "down": ("ghosts/yellow/down/sprite-6-7.png",
-                 "ghosts/yellow/down/sprite-6-8.png"),
-        "left": ("ghosts/yellow/left/sprite-6-3.png",
-                 "ghosts/yellow/left/sprite-6-4.png"),
-        "right": ("ghosts/yellow/right/sprite-6-1.png",
-                  "ghosts/yellow/right/sprite-6-2.png"),
-        "up": ("ghosts/yellow/up/sprite-6-5.png",
-               "ghosts/yellow/up/sprite-6-6.png"),
+        "down": ("ghosts/yellow/down/down1.png",
+                 "ghosts/yellow/down/down2.png"),
+        "left": ("ghosts/yellow/left/left1.png",
+                 "ghosts/yellow/left/left2.png"),
+        "right": ("ghosts/yellow/right/right1.png",
+                  "ghosts/yellow/right/right2.png"),
+        "up": ("ghosts/yellow/up/up1.png",
+               "ghosts/yellow/up/up2.png"),
     },
     "scared": {
         "right": (
-            "ghosts/scared/sprite-2-9.png",
-            "ghosts/scared/sprite-2-10.png",
+            "ghosts/scared/blue1.png",
+            "ghosts/scared/blue2.png",
         ),
     },
+    "flashing": {
+        "right": ("ghosts/scared/blue1.png",
+                  "ghosts/scared/white2.png",
+                  "ghosts/scared/blue2.png",
+                  "ghosts/scared/white1.png")
+    }
 }
 
 KEY_DIRECTION: dict[int, Direction] = {
@@ -134,8 +144,7 @@ def load_sprites(size: int,) -> dict[str, dict[str, list["pg.Surface"]]]:
             for filename in filenames:
                 path = ASSETS / filename
                 image = pg.image.load(str(path)).convert_alpha()
-                if name in ("red", "pink", "blue", "yellow", "scared"):
-                    image.set_colorkey(BLACK)
+                image.set_colorkey(BLACK)  # make black transparent
                 sprites[name][direction].append(
                     pg.transform.scale(image, (size, size))
                 )
@@ -210,7 +219,7 @@ class Window:
                         if event.key == pg.K_BACKSPACE:
                             name = name[:-1]
                             error = ""
-                        elif event.key in (pg.K_RETURN, pg.K_KP_ENTER):
+                        elif event.key == pg.K_RETURN:
                             if not name.strip():
                                 error = "ENTER A NAME"
                                 continue
@@ -225,7 +234,7 @@ class Window:
                 text(canvas, "ENTER: SAVE", font, WHITE, 470)
                 text(canvas, "ESC: SKIP", font, WHITE, 510)
                 if error:
-                    text(canvas, error, font, (230, 35, 55), 550)
+                    text(canvas, error, font, RED, 550)
                 pg.transform.smoothscale(canvas, (SIZE, SIZE), self.screen)
                 pg.display.flip()
                 clock.tick(FPS)
@@ -233,46 +242,88 @@ class Window:
             pg.key.stop_text_input()
 
     def show_menu(self, scores: list[Score]) -> bool:
-        """Show scores and wait for Space to start"""
+        """Show the menu, highscores and instructions until play or exit."""
         clock = pg.time.Clock()
-        title_font = pg.font.Font(FONT, 56)
-        heading_font = pg.font.Font(FONT, 24)
-        text_font = pg.font.Font(FONT, 14)
+        title = pg.font.Font(FONT, 56)
+        heading = pg.font.Font(FONT, 24)
+        s_text = pg.font.Font(FONT, 18)
         canvas = pg.Surface((800, 800))
+        options = ("PLAY", "HIGHSCORES", "INSTRUCTIONS", "EXIT")
+        selected = 0
+        page = "menu"
 
         while True:
             for event in pg.event.get():
                 if event.type == pg.QUIT:
                     return False
-                if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
-                    return True
+                if event.type == pg.KEYDOWN:
+                    if page != "menu":
+                        if event.key == pg.K_ESCAPE:
+                            page = "menu"
+                    elif event.key == pg.K_UP:
+                        selected = (selected - 1) % len(options)
+                    elif event.key == pg.K_DOWN:
+                        selected = (selected + 1) % len(options)
+                    elif event.key in (pg.K_RETURN, pg.K_SPACE):
+                        if selected == 0:
+                            return True
+                        elif selected == 1:
+                            page = "highscores"
+                        elif selected == 2:
+                            page = "instructions"
+                        else:
+                            return False
+
             canvas.fill(BLACK)
-            banner = pg.Rect(110, 75, 580, 120)
-            pg.draw.rect(canvas, (230, 35, 55), banner, border_radius=18)
-            pg.draw.rect(canvas, (255, 164, 0), banner.inflate(-12, -12),
-                         border_radius=13)
-            pg.draw.rect(canvas, BLACK, banner.inflate(-24, -24),
-                         width=4, border_radius=8)
-            text(canvas, TITLE.upper(), title_font, BLACK, 140)
-            text(canvas, TITLE.upper(), title_font, (255, 232, 0), 135)
-            text(canvas, "PRESS SPACE TO START", heading_font, WHITE, 290)
-            panel = pg.Rect(165, 350, 470, 370)
-            pg.draw.rect(canvas, (12, 14, 35), panel, border_radius=12)
-            pg.draw.rect(canvas, BLUE, panel, width=3, border_radius=12)
-            text(canvas, "HIGH SCORES", heading_font, (255, 232, 0), 386)
-            pg.draw.line(canvas, BLUE, (195, 412), (605, 412), 2)
-            if not scores:
-                text(canvas, "No scores yet - be the first!",
-                     text_font, WHITE, 475)
-            for index, entry in enumerate(scores[:10], start=1):
-                y = 425 + (index - 1) * 26
-                rank = text_font.render(f"{index:02}.", True, (255, 205, 0))
-                name = text_font.render(entry.name, True, WHITE)
-                score = text_font.render(f"{entry.score} pts", True, WHITE)
-                canvas.blit(rank, (200, y))
-                canvas.blit(name, (255, y))
-                canvas.blit(score, score.get_rect(topright=(600, y)))
-            # smoothscale keeps text readable at any window size.
+            if page == "instructions":
+                text(canvas, "INSTRUCTIONS", heading, YELLOW, 150)
+                text(canvas, "ARROW KEYS: MOVE", s_text, WHITE, 240)
+                text(canvas, "SPACE: PAUSE OR RESUME", s_text, WHITE, 290)
+                text(canvas, "ESC: MENU WHEN PAUSED", s_text, WHITE, 340)
+                text(canvas, "EAT ALL PACGUMS TO CLEAR A LEVEL",
+                     s_text, WHITE, 410)
+                text(canvas, "SUPER PACGUMS SCARE GHOSTS", s_text, WHITE, 460)
+                text(canvas, "CLEAR 10 LEVELS TO WIN", s_text, WHITE, 510)
+                text(canvas, "TIME RUNS OUT - GAME OVER", s_text, WHITE, 560)
+                text(canvas, "ESC: BACK TO MENU", s_text, YELLOW, 680)
+            elif page == "highscores":
+                text(canvas, "HIGHSCORES", heading, YELLOW, 150)
+                panel = pg.Rect(165, 210, 470, 380)
+                pg.draw.rect(canvas, DARK_BLUE, panel, border_radius=12)
+                pg.draw.rect(canvas, BLUE, panel, width=3, border_radius=12)
+                if not scores:
+                    text(canvas, "No scores yet", s_text, WHITE, 385)
+                for index, entry in enumerate(scores[:10], start=1):
+                    y = 235 + (index - 1) * 30
+                    rank = s_text.render(f"{index:02}.", True, GOLD)
+                    name = s_text.render(entry.name, True, WHITE)
+                    score = s_text.render(f"{entry.score} pts", True, WHITE)
+                    canvas.blit(rank, (200, y))
+                    canvas.blit(name, (255, y))
+                    canvas.blit(score, score.get_rect(topright=(600, y)))
+                text(canvas, "ESC: BACK TO MENU", s_text, YELLOW, 680)
+            else:
+                banner = pg.Rect(110, 75, 580, 120)
+                pg.draw.rect(canvas, RED, banner, border_radius=18)
+                pg.draw.rect(canvas, ORANGE, banner.inflate(-12, -12),
+                             border_radius=13)
+                pg.draw.rect(canvas, BLACK, banner.inflate(-24, -24),
+                             width=4, border_radius=8)
+                text(canvas, TITLE.upper(), title, BLACK, 140)
+                text(canvas, TITLE.upper(), title, YELLOW, 135)
+                panel = pg.Rect(165, 350, 470, 280)
+                pg.draw.rect(canvas, DARK_BLUE, panel, border_radius=12)
+                pg.draw.rect(canvas, BLUE, panel, width=3, border_radius=12)
+                for index, option in enumerate(options):
+                    y = 400 + index * 60
+                    color = YELLOW if index == selected else WHITE
+                    label = heading.render(option, True, color)
+                    canvas.blit(label, label.get_rect(midleft=(280, y)))
+                    if index == selected:
+                        pg.draw.polygon(canvas, YELLOW, [
+                            (240, y - 10), (240, y + 10), (255, y)
+                        ])
+
             pg.transform.smoothscale(canvas, (SIZE, SIZE), self.screen)
             pg.display.flip()
             clock.tick(FPS)
@@ -364,15 +415,23 @@ class Window:
             if game.state == GameState.PLAYING and time_left == 0:
                 game.game_over()
             if game.state == GameState.PLAYING:
+                for name, ghost in ghosts.items():
+                    ghost.update_phase(current_time, ghost_scatter_goals[name])
+
                 elapsed = current_time - move_started
 
                 if elapsed >= PLAYER_MOVE_MS:
-                    if (game.increase_score(player.get_position())
-                            and not game.pacgums):
-                        game.complete_level()
-                        if game.state == GameState.PLAYING:
-                            return True
-                        continue
+                    position = player.get_position()
+                    pacgum = game.pacgums.get(position)
+                    if game.increase_score(position):
+                        if isinstance(pacgum, SuperPacgum):
+                            for ghost in ghosts.values():
+                                ghost.frighten(current_time)
+                        if not game.pacgums:
+                            game.complete_level()
+                            if game.state == GameState.PLAYING:
+                                return True
+                            continue
                     previous_position = player.get_position()
 
                     if player.move(maze):
@@ -387,9 +446,6 @@ class Window:
                     if ghost_elapsed >= GHOST_MOVE_MS:
                         previous_position = ghost.get_position()
 
-                        ghost.update_phase(
-                            current_time, ghost_scatter_goals[name]
-                        )
                         ghost.select_goal({
                             "Chase": player.get_position(),
                             "Scatter": ghost_scatter_goals[name]
@@ -447,7 +503,13 @@ class Window:
             for name, (x, y) in zip(
                 ("pacman", "red", "pink", "blue", "yellow"), positions
             ):
-                frames = sprites[name][directions[name]]
+                if name in ghosts and ghosts[name].phase == "Fearful":
+                    if ghosts[name].fear_until - current_time < 1500:
+                        frames = sprites["flashing"]["right"]
+                    else:
+                        frames = sprites["scared"]["right"]
+                else:
+                    frames = sprites[name][directions[name]]
                 image = frames[frame % len(frames)]
                 draw_x = float(x)
                 draw_y = float(y)
@@ -493,23 +555,20 @@ class Window:
             )
             if game.state == GameState.PAUSED:
                 panel = pg.Rect(170, 300, 460, 220)
-                pg.draw.rect(canvas, (12, 14, 35), panel, border_radius=12)
+                pg.draw.rect(canvas, DARK_BLUE, panel, border_radius=12)
                 pg.draw.rect(canvas, BLUE, panel, width=3, border_radius=12)
-                text(canvas, "PAUSED", pg.font.Font(FONT, 40),
-                     (255, 232, 0), 360)
+                text(canvas, "PAUSED", pg.font.Font(FONT, 40), YELLOW, 360)
                 text(canvas, "SPACE: RESUME", font, WHITE, 420)
                 text(canvas, "ESC: MAIN MENU", font, WHITE, 460)
             elif game.state in (GameState.GAME_OVER, GameState.VICTORY):
                 panel = pg.Rect(170, 300, 460, 220)
-                pg.draw.rect(canvas, (12, 14, 35), panel, border_radius=12)
-                pg.draw.rect(canvas, (230, 35, 55), panel,
-                             width=3, border_radius=12)
+                pg.draw.rect(canvas, DARK_BLUE, panel, border_radius=12)
+                pg.draw.rect(canvas, RED, panel, width=3, border_radius=12)
                 message = (
                     "VICTORY" if game.state == GameState.VICTORY
                     else "GAME OVER"
                 )
-                text(canvas, message, pg.font.Font(FONT, 40),
-                     (255, 232, 0), 350)
+                text(canvas, message, pg.font.Font(FONT, 40), YELLOW, 350)
                 text(canvas, f"Final score: {game.score}", font, WHITE, 405)
                 text(canvas, "Press SPACE", font, WHITE, 455)
             # update display
