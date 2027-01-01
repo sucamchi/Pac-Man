@@ -143,8 +143,9 @@ def load_sprites(size: int,) -> dict[str, dict[str, list["pg.Surface"]]]:
             sprites[name][direction] = []
             for filename in filenames:
                 path = ASSETS / filename
-                image = pg.image.load(str(path)).convert_alpha()
+                image = pg.image.load(str(path))
                 image.set_colorkey(BLACK)  # make black transparent
+                image = image.convert_alpha()
                 sprites[name][direction].append(
                     pg.transform.scale(image, (size, size))
                 )
