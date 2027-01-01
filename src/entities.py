@@ -1,4 +1,4 @@
-"""Characters: Player and Phantoms"""
+"""Characters: Player and Ghosts"""
 from enum import Enum
 from .maze import Maze, WALL_N, WALL_E, WALL_S, WALL_W
 from abc import ABC, abstractmethod
@@ -128,6 +128,9 @@ class Ghost(MobileEntity, ABC):
         self.phase: str = "Scatter"
         self.phase_started: int = 0
         self.goal: tuple[int, int] | None = None
+        self.phase_before_fear: str = "Scatter"
+        self.fear_start: int = 0
+        self.fear_until: int = 0
 
     @abstractmethod
     def select_goal(self, data: Any) -> None:
@@ -141,9 +144,23 @@ class Ghost(MobileEntity, ABC):
 
         self.phase = data
 
+    def frighten(self, current_time: int) -> None:
+        """Enter fearful mode for 5s if not already."""
+        if self.phase != "Fearful":
+            self.phase_before_fear = self.phase
+            self.fear_start = current_time
+        self.fear_until = current_time + 5000
+        self.change_phase("Fearful")
+
     def update_phase(self, current_time: int, scatter_goal: tuple[int, int]
                      ) -> None:
         """Update the ghost phase based on time and position."""
+        if self.phase == "Fearful":
+            if current_time < self.fear_until:
+                return
+            self.change_phase(self.phase_before_fear)
+            self.phase_started += self.fear_until - self.fear_start
+
         elapsed = current_time - self.phase_started
 
         if self.phase == "Scatter":
@@ -224,7 +241,7 @@ class Ghost(MobileEntity, ABC):
                 if (
                     current == start and candidate_direction is opposite and
                     len(available_directions) > 1
-                   ):
+                ):
                     continue
 
                 dx, dy = candidate_direction.value
@@ -237,9 +254,6 @@ class Ghost(MobileEntity, ABC):
                     visited.add(dest)
                     parents[dest] = current
                     queue.append(dest)
-
-        if goal not in parents:
-            return False
 
         if goal not in parents:
             return False

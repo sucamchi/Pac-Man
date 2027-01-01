@@ -11,52 +11,46 @@ Both members review each other's pull requests and can explain the other's code.
 
 ## Kanban board
 
+We decided a Kanban board would help track tasks. We modified it as we went along to reflect progress.
 
-Format: `[owner] [phase] description (started YYYY-MM-DD)`.
+Format: `[owner] [phase] description`. Completed cards use DD-MM-YYYY.
 
 ### Backlog
 
-- [ ] [A] P2 Ghost sprite art and edible flashing
-- [ ] [A] P2 Game over and victory screens with name entry
-- [ ] [A] P4 Faulty config test matrix
-- [ ] [A] P5 PyInstaller spec and Linux build
-- [ ] [A] P5 itch.io unlisted build and link
-- [ ] [B] P3 Four ghosts with distinct chase behavior
-- [ ] [B] P3 Edible mode, flee, eat, respawn
 - [ ] [B] P4 pytest suite for config, scores, maze, scoring
-- [ ] [B] P4 Cheat mode (5 toggles, visible indicator)
-- [ ] [B] P5 Acceptance test log and demo script
-- [ ] [B] P1 Maze adapter around the assigned package
+- [ ] [B] P4 Cheat mode
+- [ ] [A] P5 Prepare the Linux packaging and itch.io build
 - [ ] [Both] P5 Clean clone install test
 - [ ] [Both] P6 Recode practice and cross walkthrough
 
-### Ready
-
-Cards with no blockers left. Pick from the top.
-
-- [ ] [A] P1 Config loader with comments and defaults
-- [ ] [A] P1 pygame window shell, scene state, dirty flag
-- [ ] [A] P2 Highscore storage and menu screen
-- [ ] [A] P2 HUD (score, lives, level, time)
-
 ### In progress
 
-- [ ] [B] P2 Pacgums, super-pacgums, score, lives, respawn
-- [ ] [Both] P0 Install pygame, verify window (started YYYY-MM-DD)
-- [ ] [Both] P0 Read the assigned maze package, agree interfaces
-      (started YYYY-MM-DD)
-
-### Review
-
-A card enters Review only when it passes lint and the manual check.
-
-- [ ] (empty)
+- [ ] [B] P3 Four ghosts with distinct chase behavior
+- [ ] [B] P3 Ghost collision
+- [ ] [B] P3 Frightened ghost edible mode scoring and respawn
+- [ ] [B] P3 Pac-man lives loss and respawn
 
 ### Done
 
 Move finished cards here with the finish date. Do not delete them.
 
-- [x] [B] P1 Player grid movement and wall collision
-- [x] [A] P2 Pause menu (resume, main menu)
-- [x] [A] P2 Level timer and timeout rule
-- [x] P0 Repository skeleton and docs (YYYY-MM-DD)
+- [x] [A] P0 Repository skeleton and documentation (14-11-2026)
+- [x] [A] P2 Directional Pac-Man and ghost sprite rendering (09-12-2026)
+- [x] [A] P1 Pygame window shell and menu scene (09-12-2026)
+- [x] [A] P1 15x15 maze adapter and wall bitmask representation (15-12-2026)
+- [x] [A] P1 Config loader with comments, defaults, and invalid-value warnings (15-12-2026)
+- [x] [B] P1 Player grid movement and wall collision (17-12-2026)
+- [x] [A] P2 HUD with level, time, lives, and score (18-12-2026)
+- [x] [A] P2 Highscore storage, sorting, validation, and menu display (18-12-2026)
+- [x] [A] P2 Pause menu with resume and return to menu (18-12-2026)
+- [x] [A] P2 Level timer and timeout rule (18-12-2026)
+- [x] [A] P2 Game-over screen and return-to-menu flow (18-12-2026)
+- [x] [A] P2 Config and menu test coverage (18-12-2026)
+- [x] [A] P2 Game state enum, pause, resume, life, and game-over helpers (18-12-2026)
+- [x] [A] P1 Import new UI font (27-12-2026)
+- [x] [B] P2 Pacgums, super-pacgums and scoring (31-12-2026)
+- [x] [B] P2 Ghost AI and frightened movement (31-12-2026)
+- [x] [A] P2 Level progression, victory screen and name entry (01-01-2027)
+- [x] [A] P1 Frightened mode (01-01-2027)
+- [x] [A] P2 Instructions screen (01-01-2027)
+- [x] [A] P2 Selectable main menu (01-01-2027)

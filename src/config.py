@@ -12,7 +12,7 @@ class ConfigError(Exception):
 
 @dataclass
 class Config:
-    """Game configuration settings. Dataclass lets us store them easily."""
+    """Default game configuration settings if config.json is missing/invalid"""
 
     lives: int = 3
     points_per_pacgum: int = 10
@@ -39,25 +39,25 @@ def load_config(path: str) -> Config:
             f"{path}: invalid JSON at line {e.lineno}: {e.msg}"
         )
     if not isinstance(data, dict):
-        raise ConfigError(f"{path}: top level must be a JSON object")
+        raise ConfigError(f"{path}: file must be a valid JSON object")
     return build(data)
 
 
 def build(data: dict[str, int]) -> Config:
     """Build config from data, with defaults and min checks"""
     return Config(
-        lives=_int(data, "lives", 3, 1),
-        points_per_pacgum=_int(data, "points_per_pacgum", 10, 0),
-        points_per_super_pacgum=_int(
+        lives=parse(data, "lives", 3, 1),
+        points_per_pacgum=parse(data, "points_per_pacgum", 10, 0),
+        points_per_super_pacgum=parse(
             data, "points_per_super_pacgum", 50, 0
         ),
-        points_per_ghost=_int(data, "points_per_ghost", 200, 0),
-        time=_int(data, "time", 90, 1),
-        seed=_int(data, "seed", 42, 1),
+        points_per_ghost=parse(data, "points_per_ghost", 200, 0),
+        time=parse(data, "time", 90, 1),
+        seed=parse(data, "seed", 42, 1),
     )
 
 
-def _int(
+def parse(
     data: dict[str, int], key: str, default: int, minimum: int
 ) -> int:
     """Parse an int from data"""

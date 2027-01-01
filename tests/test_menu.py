@@ -7,6 +7,7 @@ import pygame as pg
 import pytest
 
 from src.config import Config
+from src.entities import Blinky
 from src.game import Game
 from src.highscore import Highscores, Score
 from src.visuals import SIZE, Window
@@ -61,6 +62,7 @@ def test_missing_and_invalid_score_files(
 @pytest.mark.parametrize(
     "event, expected",
     [
+        (pg.event.Event(pg.KEYDOWN, key=pg.K_RETURN), True),
         (pg.event.Event(pg.KEYDOWN, key=pg.K_SPACE), True),
         (pg.event.Event(pg.QUIT), False),
     ],
@@ -95,11 +97,33 @@ def test_escape_does_not_close_menu(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("SDL_AUDIODRIVER", "dummy")
     events = iter([
         [pg.event.Event(pg.KEYDOWN, key=pg.K_ESCAPE)],
-        [pg.event.Event(pg.KEYDOWN, key=pg.K_SPACE)],
+        [pg.event.Event(pg.KEYDOWN, key=pg.K_RETURN)],
     ])
     monkeypatch.setattr(pg.event, "get", lambda: next(events))
     try:
         assert Window().show_menu([]) is True
+    finally:
+        pg.quit()
+
+
+def test_board_updates_ghosts(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
+    monkeypatch.setenv("SDL_AUDIODRIVER", "dummy")
+    events = iter([[], [pg.event.Event(pg.QUIT)]])
+    monkeypatch.setattr(pg.event, "get", lambda: next(events))
+    updated: list[Blinky] = []
+
+    def select_movement(ghost: Blinky, maze: object) -> bool:
+        updated.append(ghost)
+        return False
+
+    monkeypatch.setattr(Blinky, "select_movement", select_movement)
+    game = Game(Config())
+    game.start()
+    try:
+        assert Window().run(game.create_maze(), game) is False
+        assert len(updated) == 4
+        assert len(set(updated)) == 4
     finally:
         pg.quit()
 
@@ -137,7 +161,7 @@ def test_game_starts_only_after_menu_accepts(
     assert not pg.get_init()
 
 
-def test_fake_highscores_load_and_render_in_menu(
+def test_fake_highscores_load_and_render(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
@@ -148,7 +172,11 @@ def test_fake_highscores_load_and_render_in_menu(
         {"name": "BLINKY", "score": 1200},
         {"name": "PINKY", "score": 0},
     ]), encoding="utf-8")
-    events = iter([[], [pg.event.Event(pg.QUIT)]])
+    events = iter([
+        [pg.event.Event(pg.KEYDOWN, key=pg.K_DOWN),
+         pg.event.Event(pg.KEYDOWN, key=pg.K_SPACE)],
+        [pg.event.Event(pg.QUIT)],
+    ])
     monkeypatch.setattr(pg.event, "get", lambda: next(events))
     rendered: list[str] = []
     font_factory = pg.font.Font
@@ -196,14 +224,14 @@ def test_window_closes_on_game_error(
     assert not pg.get_init()
 
 
-def test_space_transitions_from_menu_to_board(
+def test_enter_transitions_from_menu_to_board(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
     monkeypatch.setenv("SDL_AUDIODRIVER", "dummy")
     monkeypatch.chdir(tmp_path)
     events = iter([
-        [], [pg.event.Event(pg.KEYDOWN, key=pg.K_SPACE)],
+        [], [pg.event.Event(pg.KEYDOWN, key=pg.K_RETURN)],
         [pg.event.Event(pg.KEYDOWN, key=pg.K_ESCAPE)],
         [pg.event.Event(pg.QUIT)],
     ])
